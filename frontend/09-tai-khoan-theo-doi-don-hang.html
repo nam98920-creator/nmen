@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NMEN Atelier - Sartorial Menswear</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&amp;family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-low": "#f5f3ef",
+          "secondary": "#775a19",
+          "on-background": "#1b1c1a",
+          "on-tertiary": "#ffffff",
+          "inverse-primary": "#c7c6ca",
+          "on-secondary-container": "#785a1a",
+          "secondary-fixed": "#ffdea5",
+          "surface-container-high": "#eae8e4",
+          "primary": "#000000",
+          "surface-tint": "#5e5e62",
+          "tertiary-fixed-dim": "#c5c6ce",
+          "tertiary-container": "#191b21",
+          "on-primary-fixed": "#1b1b1f",
+          "primary-fixed": "#e3e2e6",
+          "on-secondary-fixed-variant": "#5d4201",
+          "on-tertiary-fixed-variant": "#45464d",
+          "outline": "#76777b",
+          "on-secondary": "#ffffff",
+          "tertiary-fixed": "#e2e2ea",
+          "primary-container": "#1b1b1f",
+          "on-primary": "#ffffff",
+          "inverse-surface": "#30312e",
+          "on-tertiary-fixed": "#191b21",
+          "error-container": "#ffdad6",
+          "surface-container-lowest": "#ffffff",
+          "primary-fixed-dim": "#c7c6ca",
+          "on-tertiary-container": "#82838b",
+          "on-error": "#ffffff",
+          "inverse-on-surface": "#f2f0ed",
+          "tertiary": "#000000",
+          "on-surface-variant": "#46464b",
+          "surface-dim": "#dbdad6",
+          "error": "#ba1a1a",
+          "on-secondary-fixed": "#261900",
+          "on-primary-container": "#848387",
+          "surface-bright": "#fbf9f5",
+          "surface-container": "#efeeea",
+          "background": "#fbf9f5",
+          "secondary-container": "#fed488",
+          "on-primary-fixed-variant": "#46464a",
+          "secondary-fixed-dim": "#e9c176",
+          "surface": "#fbf9f5",
+          "surface-variant": "#e4e2de",
+          "outline-variant": "#c7c6cb",
+          "surface-container-highest": "#e4e2de",
+          "on-surface": "#1b1c1a",
+          "on-error-container": "#93000a"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "margin": "3rem",
+          "space-sm": "0.5rem",
+          "margin-mobile": "1.25rem",
+          "space-md": "1rem",
+          "space-xl": "3rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1.75rem",
+          "gutter-mobile": "0.75rem",
+          "gutter": "1.5rem"
+        },
+        "fontFamily": {
+          "headline-md": ["Playfair Display"],
+          "body-md": ["Plus Jakarta Sans"],
+          "label-md": ["Plus Jakarta Sans"],
+          "display-lg": ["Playfair Display"],
+          "body-lg": ["Plus Jakarta Sans"],
+          "title-md": ["Plus Jakarta Sans"],
+          "label-sm": ["Plus Jakarta Sans"],
+          "display-lg-mobile": ["Playfair Display"],
+          "headline-lg": ["Playfair Display"],
+          "title-lg": ["Plus Jakarta Sans"],
+          "label-lg": ["Plus Jakarta Sans"],
+          "headline-sm": ["Playfair Display"],
+          "headline-lg-mobile": ["Playfair Display"],
+          "body-sm": ["Plus Jakarta Sans"]
+        },
+        "fontSize": {
+          "headline-md": ["28px", { "lineHeight": "36px", "fontWeight": "400" }],
+          "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+          "label-md": ["11px", { "lineHeight": "14px", "letterSpacing": "0.12em", "fontWeight": "600" }],
+          "display-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "400" }],
+          "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+          "title-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+          "label-sm": ["10px", { "lineHeight": "12px", "letterSpacing": "0.14em", "fontWeight": "600" }],
+          "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+          "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "400" }],
+          "title-lg": ["18px", { "lineHeight": "26px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+          "label-lg": ["13px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+          "headline-sm": ["22px", { "lineHeight": "30px", "fontWeight": "500" }],
+          "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+          "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }]
+        }
+      },
+    },
+  }
+</script>
+<style>
+  @layer base {
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      overscroll-behavior-y: none;
+    }
+  }
+</style>
+<meta content="web_standard" name="shell-type"/>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:text-white selection:bg-primary">
+<!-- Header TopNavBar -->
+<header class="bg-surface/95 backdrop-blur-md full-width top-0 sticky z-50 border-b border-surface-variant/70 shadow-none">
+<div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+<div class="flex items-center gap-10">
+<a class="flex flex-col tracking-widest uppercase" data-path="home" href="#">
+<span class="text-headline-sm font-headline-sm text-primary leading-none">NMEN</span>
+<span class="text-[9px] font-label-sm tracking-[0.25em] text-outline text-left mt-0.5">ATELIER</span>
+</a>
+<nav class="hidden md:flex items-center gap-7" data-active-classes="text-primary font-semibold border-b border-primary">
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="san-pham-moi" href="#">Sản Phẩm Mới</a>
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="ao-so-mi" href="#">Áo Sơ Mi</a>
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="ao-polo" href="#">Áo Polo</a>
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="quan-au" href="#">Quần Âu</a>
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="ao-blazer" href="#">Áo Blazer</a>
+<a class="text-on-surface-variant font-label-md uppercase tracking-wider py-1 hover:text-primary transition-colors duration-200" data-path="lookbook" href="#">Lookbook</a>
+</nav>
+</div>
+<div class="flex items-center gap-5">
+<div class="hidden xl:flex items-center relative">
+<input class="bg-surface-container-low border border-outline-variant/60 rounded text-body-sm py-1.5 pl-8 pr-3 focus:outline-none focus:border-primary w-52 transition-all" placeholder="Tìm kiếm..." type="text"/>
+<span class="material-symbols-outlined absolute left-2 text-outline text-[18px]">search</span>
+</div>
+<button aria-label="Yêu thích" class="flex items-center text-on-surface-variant hover:text-primary transition-colors p-1" data-icon="favorite">
+<span class="material-symbols-outlined text-[22px]">favorite</span>
+</button>
+<button aria-label="Thông báo" class="flex items-center text-on-surface-variant hover:text-primary transition-colors p-1 relative" data-icon="notifications">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute 0.5 -top-0.5 -right-0.5 bg-secondary text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">2</span>
+</button>
+<button aria-label="Giỏ hàng" class="flex items-center text-on-surface hover:text-primary font-label-md p-1 relative" data-icon="shopping_bag">
+<span class="material-symbols-outlined text-[22px]">shopping_bag</span>
+<span class="absolute -top-0.5 -right-1 bg-primary text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+</button>
+<div class="h-5 w-px bg-surface-variant mx-1 hidden sm:block"></div>
+<a class="flex items-center gap-2 group text-left" data-path="thong-tin-tai-khoan" href="#">
+<div class="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant/50 flex items-center justify-center text-primary font-label-md font-semibold text-xs">
+VN
+</div>
+<div class="hidden sm:flex flex-col text-left">
+<span class="text-[10px] font-label-sm uppercase tracking-wider text-outline leading-tight">Xin chào,</span>
+<span class="text-body-sm font-semibold text-on-background group-hover:text-primary transition-colors leading-tight">Nguyễn Văn Nam</span>
+</div>
+</a>
+</div>
+</div>
+</header>
+<!-- Main Content Container with Exact Header Buffer -->
+<main class="max-w-7xl mx-auto px-6 py-10"><div class="flex flex-col w-full">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="mb-6">
+<ol class="flex items-center gap-2 font-label-md text-label-md uppercase tracking-wider text-outline">
+<li>
+<a class="hover:text-primary transition-colors" href="#">Trang chủ</a>
+</li>
+<li class="flex items-center">
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+</li>
+<li>
+<a class="hover:text-primary transition-colors" href="#">Tài khoản</a>
+</li>
+<li class="flex items-center">
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+</li>
+<li aria-current="page" class="text-on-background font-semibold">Đơn hàng của tôi</li>
+</ol>
+</nav>
+<!-- Page Header -->
+<header class="mb-10 pb-6 border-b border-surface-variant/70 flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-[0.2em] text-secondary font-semibold block mb-2">Hồ sơ khách hàng</span>
+<h1 class="font-headline-lg text-headline-lg text-on-background tracking-tight">Quản Lý Đơn Hàng</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2 max-w-2xl leading-relaxed">
+        Theo dõi trạng thái giao hàng và chia sẻ đánh giá trải nghiệm trang phục may đo chuẩn phong vị Nmen Atelier.
+      </p>
+</div>
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-high rounded text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+        Cập nhật: 18/11/2026
+      </span>
+</div>
+</header>
+<!-- Main Grid Layout (12 cols: 3.5 cols sidebar / 8.5 cols content) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- LEFT COLUMN: SIDEBAR -->
+<aside class="lg:col-span-4 xl:col-span-4 space-y-6">
+<!-- User Profile Card -->
+<div class="bg-surface-container-lowest p-6 rounded shadow-sm relative overflow-hidden">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0">
+<div class="w-16 h-16 rounded-full bg-surface-container-highest flex items-center justify-center text-primary font-headline-sm text-headline-sm font-semibold tracking-wider">
+              NVN
+            </div>
+<span class="absolute bottom-0 right-0 w-4 h-4 bg-secondary rounded-full flex items-center justify-center" title="Đã xác thực danh tính">
+<span class="material-symbols-outlined text-[10px] text-white">verified</span>
+</span>
+</div>
+<div class="min-w-0 flex-1">
+<h2 class="font-title-lg text-title-lg text-on-background truncate">Nguyễn Văn Nam</h2>
+<p class="font-body-sm text-body-sm text-outline truncate mb-2.5">nam.nguyen@email.com</p>
+<div class="inline-flex items-center gap-1 px-2.5 py-1 bg-secondary-fixed/50 text-on-secondary-fixed font-label-sm text-label-sm uppercase tracking-widest rounded">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+<span>Thành viên Atelier Silver</span>
+</div>
+</div>
+</div>
+<div class="mt-6 pt-5 border-t border-surface-variant/60 grid grid-cols-2 gap-3 text-center">
+<div class="p-2.5 bg-surface-container-low rounded">
+<span class="block font-label-sm text-label-sm text-outline uppercase tracking-wider">Điểm tích lũy</span>
+<span class="font-title-md text-title-md font-semibold text-primary mt-0.5 block">1.450 pts</span>
+</div>
+<div class="p-2.5 bg-surface-container-low rounded">
+<span class="block font-label-sm text-label-sm text-outline uppercase tracking-wider">Hạng ưu đãi</span>
+<span class="font-title-md text-title-md font-semibold text-secondary mt-0.5 block">-5% Tailoring</span>
+</div>
+</div>
+</div>
+<!-- Navigation Menu -->
+<nav class="bg-surface-container-lowest rounded shadow-sm overflow-hidden p-2">
+<ul class="space-y-1">
+<li>
+<a class="flex items-center justify-between px-4 py-3 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-outline">badge</span>
+<span class="font-title-md text-title-md">Thông tin hồ sơ &amp; Địa chỉ</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline-variant">chevron_right</span>
+</a>
+</li>
+<!-- Active Item: Đơn hàng của tôi -->
+<li>
+<a aria-current="page" class="flex items-center justify-between px-4 py-3 rounded bg-primary text-on-primary font-semibold shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-on-primary">local_mall</span>
+<span class="font-title-md text-title-md">Đơn hàng của tôi</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-fixed"></span>
+</a>
+</li>
+<li>
+<a class="flex items-center justify-between px-4 py-3 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-outline">favorite</span>
+<span class="font-title-md text-title-md">Sản phẩm yêu thích (Wishlist)</span>
+</div>
+<span class="px-2 py-0.5 bg-surface-container-high rounded text-on-surface font-label-sm text-label-sm font-semibold">4</span>
+</a>
+</li>
+<li>
+<a class="flex items-center justify-between px-4 py-3 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-150" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-outline">notifications</span>
+<span class="font-title-md text-title-md">Thông báo hệ thống</span>
+</div>
+<span class="px-2 py-0.5 bg-error text-on-error rounded-full font-label-sm text-label-sm font-bold">2</span>
+</a>
+</li>
+<li class="pt-2 border-t border-surface-variant/50">
+<button class="w-full flex items-center justify-between px-4 py-3 rounded text-outline hover:text-error hover:bg-error-container/20 transition-colors duration-150 text-left" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span class="font-title-md text-title-md">Đăng xuất</span>
+</div>
+</button>
+</li>
+</ul>
+</nav>
+<!-- Customer Support Box -->
+<div class="bg-surface-container-low p-5 rounded relative overflow-hidden">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded bg-surface-container-lowest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[20px]">support_agent</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-background">Chăm Sóc Quý Khách</h3>
+<p class="font-body-sm text-body-sm text-outline mt-1 leading-snug">
+              Cần hỗ trợ tinh chỉnh phom dáng hoặc thắc mắc đơn hàng?
+            </p>
+<div class="mt-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Hotline CSKH:</span>
+<a class="font-title-lg text-title-lg text-primary font-bold hover:text-secondary transition-colors inline-block mt-0.5" href="tel:19006868">
+                1900 6868
+              </a>
+<span class="text-body-sm font-body-sm text-outline-variant block text-xs">(8:30 - 21:30 hàng ngày)</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- RIGHT COLUMN: ORDER HISTORY -->
+<section class="lg:col-span-8 xl:col-span-8 space-y-6">
+<!-- Filter Tabs -->
+<div class="bg-surface-container-lowest p-2 rounded shadow-sm overflow-x-auto scrollbar-none">
+<div class="flex items-center gap-1 min-w-max" role="tablist">
+<!-- Tab All (Active) -->
+<button aria-selected="true" class="px-4 py-2.5 rounded bg-primary text-on-primary font-label-md text-label-md uppercase tracking-wider transition-all flex items-center gap-2" role="tab">
+<span>Tất cả</span>
+<span class="bg-surface-container-lowest/20 px-1.5 py-0.5 rounded text-[10px]">4</span>
+</button>
+<button aria-selected="false" class="px-4 py-2.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-label-md text-label-md uppercase tracking-wider transition-all flex items-center gap-2" role="tab">
+<span>Chờ xác nhận</span>
+<span class="bg-secondary-fixed/60 text-on-secondary-fixed px-1.5 py-0.5 rounded text-[10px]">1</span>
+</button>
+<button aria-selected="false" class="px-4 py-2.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-label-md text-label-md uppercase tracking-wider transition-all flex items-center gap-2" role="tab">
+<span>Đang giao hàng</span>
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded text-[10px]">1</span>
+</button>
+<button aria-selected="false" class="px-4 py-2.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-label-md text-label-md uppercase tracking-wider transition-all flex items-center gap-2" role="tab">
+<span>Hoàn thành</span>
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded text-[10px]">2</span>
+</button>
+<button aria-selected="false" class="px-4 py-2.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-low font-label-md text-label-md uppercase tracking-wider transition-all flex items-center gap-2" role="tab">
+<span>Đã hủy</span>
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded text-[10px]">0</span>
+</button>
+</div>
+</div>
+<!-- ================= ORDER CARD #1: PENDING ================= -->
+<article class="bg-surface-container-lowest rounded shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md">
+<!-- Order Header -->
+<div class="p-6 bg-surface-bright border-b border-surface-variant/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="space-y-1">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-primary tracking-normal font-semibold">#ORD-20261118-01</span>
+<!-- Amber Tag: Chờ xác nhận -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-secondary-fixed/40 text-on-secondary-fixed-variant rounded font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Chờ xác nhận (Pending)
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-outline">
+<span>Ngày đặt: <strong class="text-on-background font-medium">18/11/2026 - 09:42</strong></span>
+<span class="text-surface-variant">•</span>
+<span>Thanh toán: <strong class="text-on-background font-medium">COD (Thanh toán khi nhận hàng - Chưa thu tiền)</strong></span>
+</div>
+</div>
+<div class="text-left md:text-right">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Tổng thanh toán</span>
+<span class="font-headline-sm text-headline-sm font-semibold text-primary block">850.000đ</span>
+</div>
+</div>
+<!-- Product List -->
+<div class="p-6 divide-y divide-surface-variant/40">
+<!-- Item 1: Áo Sơ Mi (With assigned image IMAGE_20) -->
+<div class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row items-start justify-between gap-4">
+<div class="flex items-start gap-4 min-w-0">
+<div class="w-20 h-24 shrink-0 bg-surface-container overflow-hidden rounded relative">
+<img alt="Áo Sơ Mi Nam Oxford Trắng Form Slimfit" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCgLUrHTQ7M-0FHn6urW4cwe2bkoAJDr6ly3qMII9J3vc-aP1SLLT1BxRP9p3o00yvbkd6ht-dFFFuLPiAyrfgqkczOtBCPlqNTYH0kdAQKnhu-3WHKjgoOWtk9ixR2r8HLMoO3G7G8dkpDZUXJ7CH-wO9UA9AAV1E_tkA0Tom8CH_yRCyqgY5i2vsp5XsY75rSvYiF4i84ZVKQ7vfkRiCt7X7fJxtfPcnT5XZ6Y8C2Ju18tXcVi_3Snkgh"/>
+</div>
+<div class="space-y-1 min-w-0">
+<a class="font-title-md text-title-md text-on-background hover:text-secondary transition-colors block truncate" href="#">
+                  Áo Sơ Mi Nam Oxford Trắng Form Slimfit
+                </a>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-body-sm text-body-sm text-outline">
+<span>Màu: <strong class="text-on-surface font-normal">Trắng Oxford</strong></span>
+<span class="text-surface-variant">•</span>
+<span>Size: <strong class="text-on-surface font-normal">L</strong></span>
+<span class="text-surface-variant">•</span>
+<span class="font-mono text-xs">SKU: SM-OXF-WHT-L</span>
+</div>
+<div class="pt-1 text-outline font-body-sm text-body-sm">
+                  Số lượng: <span class="text-on-background font-medium">01</span>
+</div>
+</div>
+</div>
+<div class="sm:text-right shrink-0">
+<span class="font-title-md text-title-md text-primary font-medium">420.000đ</span>
+</div>
+</div>
+<!-- Item 2: Quần Âu Nam (Styled visual representation) -->
+<div class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row items-start justify-between gap-4">
+<div class="flex items-start gap-4 min-w-0">
+<div class="w-20 h-24 shrink-0 bg-surface-container-high rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
+<span class="material-symbols-outlined text-outline text-[32px]">styler</span>
+<span class="font-label-sm text-[9px] uppercase tracking-wider text-outline-variant mt-1">Pleated</span>
+</div>
+<div class="space-y-1 min-w-0">
+<a class="font-title-md text-title-md text-on-background hover:text-secondary transition-colors block truncate" href="#">
+                  Quần Âu Nam Ống Đứng Đen Pleated Slimfit
+                </a>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-body-sm text-body-sm text-outline">
+<span>Màu: <strong class="text-on-surface font-normal">Đen Tuyền</strong></span>
+<span class="text-surface-variant">•</span>
+<span>Size: <strong class="text-on-surface font-normal">31</strong></span>
+<span class="text-surface-variant">•</span>
+<span class="font-mono text-xs">SKU: QA-SLM-BLK-31</span>
+</div>
+<div class="pt-1 text-outline font-body-sm text-body-sm">
+                  Số lượng: <span class="text-on-background font-medium">01</span>
+</div>
+</div>
+</div>
+<div class="sm:text-right shrink-0">
+<span class="font-title-md text-title-md text-primary font-medium">480.000đ</span>
+</div>
+</div>
+</div>
+<!-- Cost Breakdown Drawer & Actions -->
+<div class="bg-surface-container-low/60 p-6 border-t border-surface-variant/40">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+<!-- Summary breakdown -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Tạm tính</span>
+<span class="font-body-md text-body-md text-on-background mt-0.5 block">900.000đ</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Voucher NM50K</span>
+<span class="font-body-md text-body-md text-secondary font-medium mt-0.5 block">-50.000đ</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Vận chuyển</span>
+<span class="font-body-md text-body-md text-on-background mt-0.5 block">Miễn phí</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Cần thanh toán</span>
+<span class="font-title-md text-title-md font-bold text-primary mt-0.5 block">850.000đ</span>
+</div>
+</div>
+<!-- Action buttons -->
+<div class="flex items-center gap-3 self-end lg:self-center shrink-0">
+<button class="px-4 py-2.5 rounded bg-surface-container hover:bg-error-container hover:text-error text-on-surface-variant font-label-md text-label-md uppercase tracking-wider transition-colors duration-150" type="button">
+                Hủy đơn hàng
+              </button>
+<button class="px-5 py-2.5 rounded bg-primary text-on-primary hover:bg-secondary transition-colors duration-150 font-label-md text-label-md uppercase tracking-wider" type="button">
+                Xem chi tiết đơn hàng
+              </button>
+</div>
+</div>
+</div>
+</article>
+<!-- ================= ORDER CARD #2: DELIVERED WITH REVIEW ================= -->
+<article class="bg-surface-container-lowest rounded shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md">
+<!-- Order Header -->
+<div class="p-6 bg-surface-bright border-b border-surface-variant/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="space-y-1">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-primary tracking-normal font-semibold">#ORD-20261110-08</span>
+<!-- Sage / Emerald Tag: Hoàn thành -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-surface-container-high text-on-background rounded font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                Hoàn thành (Delivered)
+              </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-outline">
+<span>Ngày đặt: <strong class="text-on-background font-medium">10/11/2026</strong></span>
+<span class="text-surface-variant">•</span>
+<span>Thanh toán: <strong class="text-on-background font-medium">VietQR (Đã thanh toán)</strong></span>
+<span class="text-surface-variant">•</span>
+<span class="text-secondary font-medium">Đã giao ngày 12/11/2026</span>
+</div>
+</div>
+<div class="text-left md:text-right">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline block">Tổng tiền</span>
+<span class="font-headline-sm text-headline-sm font-semibold text-primary block">350.000đ</span>
+</div>
+</div>
+<!-- Single Item -->
+<div class="p-6">
+<div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+<div class="flex items-start gap-4 min-w-0">
+<div class="w-20 h-24 shrink-0 bg-surface-container-high rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
+<span class="material-symbols-outlined text-outline text-[32px]">checkroom</span>
+<span class="font-label-sm text-[9px] uppercase tracking-wider text-outline-variant mt-1">Polo Pique</span>
+</div>
+<div class="space-y-1 min-w-0">
+<a class="font-title-md text-title-md text-on-background hover:text-secondary transition-colors block truncate" href="#">
+                  Áo Polo Nam Pique Cotton Cao Cấp Đen
+                </a>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-body-sm text-body-sm text-outline">
+<span>Màu: <strong class="text-on-surface font-normal">Đen Tuyền</strong></span>
+<span class="text-surface-variant">•</span>
+<span>Size: <strong class="text-on-surface font-normal">XL</strong></span>
+<span class="text-surface-variant">•</span>
+<span class="font-mono text-xs">SKU: PL-NVY-XL</span>
+</div>
+<div class="pt-1 text-outline font-body-sm text-body-sm">
+                  Số lượng: <span class="text-on-background font-medium">01</span>
+</div>
+</div>
+</div>
+<div class="sm:text-right shrink-0">
+<span class="font-title-md text-title-md text-primary font-medium">350.000đ</span>
+</div>
+</div>
+</div>
+<!-- Integrated Review Box (Sartorial Minimalist Feedback) -->
+<div class="bg-surface-container-low/70 p-6 border-t border-surface-variant/40">
+<div class="bg-surface-container-lowest p-5 rounded space-y-4 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h4 class="font-title-md text-title-md text-on-background font-semibold">Đánh giá chất lượng trang phục</h4>
+<p class="font-body-sm text-body-sm text-outline mt-0.5">Ý kiến của quý khách giúp Nmen Atelier hoàn thiện chuẩn mực may đo thủ công.</p>
+</div>
+<!-- Star Rating: 5 Stars Golden Amber -->
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md text-on-background font-bold ml-1.5">5.0/5</span>
+</div>
+</div>
+<!-- Review Input -->
+<div>
+<label class="sr-only" for="review-text">Nội dung nhận xét</label>
+<textarea class="w-full bg-surface-container-low rounded p-3 text-body-md font-body-md text-on-background focus:outline-none focus:bg-surface-container-lowest transition-colors resize-none leading-relaxed" id="review-text" rows="2">Áo chất vải thoáng mát, đường kim mũi chỉ chắc chắn, mặc vừa vặn đúng size XL!</textarea>
+</div>
+<!-- Review Actions -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+<div class="flex items-center gap-2 text-outline font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
+<span>Đã kiểm chứng mua hàng tại Atelier</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 bg-surface-container-high hover:bg-surface-container-highest text-on-background font-label-md text-label-md uppercase tracking-wider rounded transition-colors" type="button">
+                  Mua lại sản phẩm
+                </button>
+<button class="px-5 py-2 bg-primary text-on-primary hover:bg-secondary font-label-md text-label-md uppercase tracking-wider rounded transition-colors flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">send</span>
+<span>Gửi đánh giá</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Minimalist Pagination -->
+<nav aria-label="Phân trang đơn hàng" class="pt-6 flex items-center justify-center">
+<ul class="inline-flex items-center gap-1 font-label-md text-label-md">
+<li>
+<button class="px-3.5 py-2 rounded text-outline hover:text-primary transition-colors flex items-center gap-1 disabled:opacity-40" disabled="">
+<span class="material-symbols-outlined text-[16px]">arrow_back</span>
+<span>Trước</span>
+</button>
+</li>
+<li>
+<button aria-current="page" class="w-9 h-9 rounded bg-primary text-on-primary font-semibold flex items-center justify-center">
+              1
+            </button>
+</li>
+<li>
+<button class="w-9 h-9 rounded text-on-surface-variant hover:bg-surface-container-high transition-colors flex items-center justify-center">
+              2
+            </button>
+</li>
+<li>
+<button class="px-3.5 py-2 rounded text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1">
+<span>Sau</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</li>
+</ul>
+</nav>
+</section>
+</div>
+</div></main>
+<!-- Footer Sartorial Minimal -->
+<footer class="bg-surface-container-lowest border-t border-surface-variant/80 mt-20">
+<div class="max-w-7xl mx-auto px-6 py-16">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-14">
+<div class="space-y-4">
+<div class="flex flex-col tracking-widest uppercase">
+<span class="text-headline-sm font-headline-sm text-primary leading-none">NMEN</span>
+<span class="text-[9px] font-label-sm tracking-[0.25em] text-outline text-left mt-0.5">ATELIER</span>
+</div>
+<p class="text-body-sm text-outline leading-relaxed">Nhà may &amp; thương hiệu thời trang nam cao cấp theo đuổi triết lý Sartorial Minimal, tôn vinh phom dáng kỷ luật cùng kỹ nghệ thủ công chuẩn mực.</p>
+</div>
+<div>
+<h4 class="text-label-md font-label-md tracking-wider uppercase text-on-background mb-4">Về NMEN</h4>
+<ul class="space-y-2.5 text-body-sm">
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Câu chuyện thương hiệu</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Hệ thống Boutique</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Tiêu chuẩn chất liệu</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Dịch vụ Tailoring riêng</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-label-md font-label-md tracking-wider uppercase text-on-background mb-4">Dịch vụ khách hàng</h4>
+<ul class="space-y-2.5 text-body-sm">
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Chính sách Đổi trả &amp; Bảo hành</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Hướng dẫn đo &amp; Chọn Size</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Quy trình đóng gói Gift Box</a></li>
+<li><a class="text-on-surface-variant hover:text-primary transition-colors" href="#">Theo dõi đơn hàng</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-label-md font-label-md tracking-wider uppercase text-on-background mb-4">Atelier Newsletter</h4>
+<p class="text-body-sm text-outline mb-3 leading-relaxed">Đăng ký nhận đặc quyền trải nghiệm bộ sưu tập giới hạn và bài viết phong cách。</p>
+<form class="flex gap-2" onsubmit="return false;">
+<input class="bg-surface-container-low border border-outline-variant/60 rounded text-body-sm px-3.5 py-2.5 w-full focus:outline-none focus:border-primary text-on-background placeholder:text-outline-variant" placeholder="Email của quý khách..." type="email"/>
+<button class="bg-primary text-white text-label-md font-label-md px-4 py-2.5 rounded uppercase tracking-wider hover:bg-secondary transition-colors shrink-0">Đăng ký</button>
+</form>
+</div>
+</div>
+<div class="pt-8 border-t border-surface-variant/40 flex flex-col md:flex-row items-center justify-between gap-4 text-body-sm text-outline">
+<p>© 2025 NMEN ATELIER. Tất cả các quyền được bảo lưu.</p>
+<div class="flex items-center gap-6">
+<a class="hover:text-primary transition-colors" href="#">Bảo mật thông tin</a>
+<a class="hover:text-primary transition-colors" href="#">Điều khoản dịch vụ</a>
+<a class="hover:text-primary transition-colors" href="#">Chứng nhận may mặc</a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>

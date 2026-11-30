@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NMEN — Modern Luxury Menswear Atelier</title>
+<!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms and Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf9f5",
+            "surface-tint": "#5e5e62",
+            "primary-fixed-dim": "#c7c6ca",
+            "surface-dim": "#dbdad6",
+            "tertiary-container": "#191b21",
+            "tertiary": "#000000",
+            "surface-variant": "#e4e2de",
+            "on-tertiary-container": "#82838b",
+            "surface-container-highest": "#e4e2de",
+            "outline-variant": "#c7c6cb",
+            "tertiary-fixed-dim": "#c5c6ce",
+            "outline": "#76777b",
+            "surface-container-high": "#eae8e4",
+            "on-primary-fixed-variant": "#46464a",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#191b21",
+            "primary-container": "#1b1b1f",
+            "surface-container-low": "#f5f3ef",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#f2f0ed",
+            "on-secondary-container": "#785a1a",
+            "on-background": "#1b1c1a",
+            "on-secondary": "#ffffff",
+            "primary": "#000000",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed-variant": "#5d4201",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#46464b",
+            "tertiary-fixed": "#e2e2ea",
+            "surface": "#fbf9f5",
+            "secondary": "#775a19",
+            "surface-bright": "#fbf9f5",
+            "inverse-surface": "#30312e",
+            "on-primary-fixed": "#1b1b1f",
+            "primary-fixed": "#e3e2e6",
+            "secondary-fixed-dim": "#e9c176",
+            "on-tertiary-fixed-variant": "#45464d",
+            "on-surface": "#1b1c1a",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#c7c6ca",
+            "secondary-container": "#fed488",
+            "surface-container": "#efeeea",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "secondary-fixed": "#ffdea5",
+            "on-primary-container": "#848387",
+            "on-secondary-fixed": "#261900"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-mobile": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "margin": "3rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.75rem",
+            "space-xl": "3rem",
+            "gutter-mobile": "0.75rem"
+          },
+          "fontFamily": {
+            "display-lg": ["Playfair Display"],
+            "display-lg-mobile": ["Playfair Display"],
+            "headline-sm": ["Playfair Display"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "body-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "headline-sm": ["22px", { "lineHeight": "30px", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "26px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "label-md": ["11px", { "lineHeight": "14px", "letterSpacing": "0.12em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-md": ["15px", { "lineHeight": "22px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["13px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "12px", "letterSpacing": "0.14em", "fontWeight": "600" }],
+            "headline-md": ["28px", { "lineHeight": "36px", "fontWeight": "400" }],
+            "headline-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.015em", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .gold-accent-hover {
+      position: relative;
+    }
+    .gold-accent-hover::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 1.5px;
+      bottom: -3px;
+      left: 0;
+      background-color: #775a19;
+      transition: width 0.3s ease;
+    }
+    .gold-accent-hover:hover::after {
+      width: 100%;
+    }
+  </style>
+<meta content="web_standard" name="shell-type"/></head>
+<body class="bg-background text-on-surface antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed min-h-screen flex flex-col">
+<!-- 1. Top Bar Thông Báo (Announcement Bar) -->
+<div class="bg-primary-container text-surface border-b border-tertiary-container text-body-sm font-body-sm py-2 px-6 tracking-wide">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
+<div class="flex items-center space-x-2">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary-fixed-dim"></span>
+<p class="font-label-md text-label-md text-surface tracking-wider">
+          MIỄN PHÍ VẬN CHUYỂN TOÀN QUỐC CHO ĐƠN TỪ 899.000Đ | ĐỔI SIZE MIỄN PHÍ TẬN NHÀ TRONG 7 NGÀY
+        </p>
+</div>
+<div class="flex items-center space-x-6 text-outline-variant font-label-md text-label-md">
+<a class="flex items-center space-x-1 hover:text-surface transition-colors" href="tel:19006868">
+<span class="material-symbols-outlined text-[15px]" data-icon="call">call</span>
+<span>Hotline VIP: 1900 6868</span>
+</a>
+<span class="text-tertiary-container">|</span>
+<a class="flex items-center space-x-1 hover:text-surface transition-colors" href="#order-track">
+<span class="material-symbols-outlined text-[15px]" data-icon="local_shipping">local_shipping</span>
+<span>Tra cứu đơn hàng</span>
+</a>
+</div>
+</div>
+</div>
+<!-- 2. Shared Component: TopNavBar (Web Header) -->
+<header class="bg-surface/90 dark:bg-background/90 backdrop-blur-md text-primary dark:text-inverse-primary docked full-width top-0 sticky z-50 border-b border-surface-variant dark:border-tertiary-container shadow-sm dark:shadow-none transition-all duration-200 ease-out">
+<div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+<!-- Brand Logo Anchor -->
+<div class="flex items-center space-x-10">
+<a class="text-headline-sm font-headline-sm tracking-widest uppercase text-primary dark:text-inverse-primary" href="#">
+          NMEN
+        </a>
+<!-- Desktop Navigation Links from JSON Blueprint -->
+<nav class="hidden lg:flex items-center space-x-7">
+<a class="text-primary dark:text-inverse-primary font-title-md border-b-2 border-primary dark:border-inverse-primary pb-1 transition-colors duration-200" href="#new-arrivals">Sản Phẩm Mới</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-md pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 gold-accent-hover" href="#category-shirts">Áo Sơ Mi</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-md pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 gold-accent-hover" href="#category-polos">Áo Polo</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-md pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 gold-accent-hover" href="#category-trousers">Quần Âu</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-md pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 gold-accent-hover" href="#category-blazer">Áo Blazer</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-md pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 gold-accent-hover" href="#lookbook-section">Lookbook</a>
+</nav>
+</div>
+<!-- Search Bar and Trailing Actions -->
+<div class="flex items-center space-x-6">
+<!-- Integrated Luxury Search Bar -->
+<div class="relative hidden md:block w-72">
+<input class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-9 pr-3 py-1.5 text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-all duration-200" placeholder="Tìm kiếm sơ mi lụa, polo dệt kim, blazer..." type="text"/>
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-outline text-[18px]" data-icon="search">search</span>
+</div>
+<!-- Trailing Utility Actions -->
+<div class="flex items-center space-x-4">
+<!-- Trailing action: Wishlist -->
+<a class="relative text-on-surface-variant hover:text-primary transition-colors p-1" href="#wishlist" title="Danh sách yêu thích">
+<span class="material-symbols-outlined text-[22px]" data-icon="favorite">favorite</span>
+<span class="absolute -top-1 -right-1 bg-secondary text-on-secondary text-[9px] font-label-sm w-4 h-4 rounded-full flex items-center justify-center font-bold">3</span>
+</a>
+<!-- Trailing action: Shopping Bag -->
+<a class="relative text-on-surface-variant hover:text-primary transition-colors p-1" href="#cart" title="Giỏ hàng">
+<span class="material-symbols-outlined text-[22px]" data-icon="shopping_bag">shopping_bag</span>
+<span class="absolute -top-1 -right-1 bg-primary text-on-primary text-[9px] font-label-sm w-4 h-4 rounded-full flex items-center justify-center font-bold border border-secondary-fixed">2</span>
+</a>
+<!-- Trailing primary action: Đăng nhập -->
+<div class="hidden sm:flex items-center pl-3 border-l border-surface-variant">
+<button class="flex items-center space-x-1.5 text-label-md font-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="person">person</span>
+<span>Đăng nhập</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow"><div class="flex flex-col w-full">
+<!-- 1. Editorial Header & Collection Philosophy Canvas -->
+<section class="w-full bg-surface py-12 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto flex flex-col space-y-10">
+<!-- Breadcrumb Bar -->
+<nav aria-label="Breadcrumb" class="flex items-center space-x-2 text-label-sm font-label-sm uppercase tracking-widest text-outline">
+<a class="hover:text-primary transition-colors" href="#">Trang chủ</a>
+<span>/</span>
+<a class="hover:text-primary transition-colors" href="#">Lookbook</a>
+<span>/</span>
+<span class="text-primary font-semibold">BST Thu Đông 2026</span>
+</nav>
+<!-- Editorial Title & Narrative Intro -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-baseline">
+<div class="lg:col-span-7 flex flex-col space-y-4">
+<span class="text-label-md font-label-md uppercase tracking-[0.25em] text-secondary">Autumn / Winter Atelier 2026</span>
+<h1 class="text-display-lg font-display-lg text-primary tracking-tight">
+            Bản Hòa Ca Sartorial &amp; Chất Liệu Thượng Hạng
+          </h1>
+</div>
+<div class="lg:col-span-5 flex flex-col justify-between space-y-6">
+<p class="text-body-lg font-body-lg text-on-surface-variant leading-relaxed">
+            Sự giao thoa giữa cấu trúc Deconstructed phóng khoáng của miền Bắc nước Ý và kỹ nghệ may đo tinh tuyển từ các nghệ nhân NMEN. Tuyển tập sử dụng len lông cừu Merino, Cashmere Mông Cổ và Lụa Mulberry tự nhiên nhằm tái định nghĩa chuẩn mực lịch lãm đương đại.
+          </p>
+<!-- Key Collection Metrics Panel -->
+<div class="grid grid-cols-3 gap-4 pt-4 bg-surface-container-low p-6 rounded-lg">
+<div class="flex flex-col">
+<span class="text-headline-md font-headline-md text-primary">24</span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider mt-1">Look Độc Quyền</span>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-md font-headline-md text-primary">100%</span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider mt-1">Sợi Dệt Tự Nhiên</span>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-md font-headline-md text-primary">Bespoke</span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider mt-1">May Đo Theo Số Đo</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Editorial Filter Bar -->
+<div class="pt-6 flex flex-wrap items-center gap-3" id="lookbook-filter-group">
+<button class="px-5 py-2.5 rounded text-label-md font-label-md uppercase tracking-wider bg-primary text-on-primary shadow-sm filter-btn active" data-category="all">
+          Tất cả Look (24)
+        </button>
+<button class="px-5 py-2.5 rounded text-label-md font-label-md uppercase tracking-wider bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors filter-btn" data-category="business">
+          Quý Ông Công Sở (Business Elegance)
+        </button>
+<button class="px-5 py-2.5 rounded text-label-md font-label-md uppercase tracking-wider bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors filter-btn" data-category="casual">
+          Dạo Phố Thu Đông (Smart Casual)
+        </button>
+<button class="px-5 py-2.5 rounded text-label-md font-label-md uppercase tracking-wider bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors filter-btn" data-category="blacktie">
+          Dạ Tiệc &amp; Black Tie
+        </button>
+<button class="px-5 py-2.5 rounded text-label-md font-label-md uppercase tracking-wider bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors filter-btn" data-category="overcoat">
+          Áo Khoác Dáng Dài &amp; Trench Coat
+        </button>
+</div>
+</div>
+</section>
+<!-- 2. Hero Look Feature: Look 01 (Asymmetric Magazine Spread) -->
+<section class="w-full bg-surface-container-low py-16 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+<!-- Left: Image Duo Composition inspired by Atelier Moodboard -->
+<div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-4 relative">
+<!-- Main Model Look -->
+<div class="sm:col-span-7 bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm aspect-[3/4] relative group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Editorial look of an elegant Vietnamese gentleman wearing an unlined navy deconstructed blazer with white oxford button-down shirt and grey pleated wool trousers, standing beside a minimalist architectural window in soft autumn daylight with timeless luxury sartorial vibe." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDA8U2mZbu71CO5Fe5OhdviVCNBDZ2b8mA88rp1_cv1h5VWRI0fRD_F8rta_pNlcVeatSeK16Gpx0SyII4Fq8NcIj4mIZreDZMK3ourdMsg2ZvdQ64RIABuEEFYtoyDWuNAumwvYFsi781n28Lt4NWlV_hmg05-eHfBFSJ7w6g98oJg4oL3Ie5__U7sRDwaqDgFMTM2qqbxGq5EjObXzO18PVK_FTjIOlO9ASrCMh55gE3Aj_YYsYtW0Q"/>
+<div class="absolute top-4 left-4 bg-surface/90 backdrop-blur-sm px-3 py-1.5 rounded text-label-sm font-label-sm uppercase tracking-widest text-primary">
+              Look 01 / Full Silhouette
+            </div>
+<!-- Hotspot Tag on Model -->
+<button class="absolute top-[48%] left-[45%] w-6 h-6 rounded-full bg-surface/90 backdrop-blur-sm text-primary flex items-center justify-center shadow-md hover:scale-125 transition-transform" title="Sơ mi Oxford Trắng">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+</div>
+<!-- Secondary Atelier Macro Detail (Directly referencing user's uploaded still-life inspiration) -->
+<div class="sm:col-span-5 flex flex-col space-y-4">
+<div class="bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm aspect-[4/5] relative group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Close up flat lay shot of a crisp white bespoke button-down oxford shirt neatly folded on natural oak wood table next to vintage luxury wrist watch in leather case and dark wool suit blazer hung in soft morning studio window light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_2Z3N6OEmWUxVgmEynBu0v9XbbnVlPpfbp7nUKL-B6G3mujhxeZ2EnAPjrdX5GAKDQKwPBEXgMq_qLtCykTKdCmtgFLbm1rrm35oInZYTLOgL0Ud72RSuhyieTDzAMReqfrS0aFHnHI1quVPYV3gaK5ZTP9ILx2_yeperdTvXVmX6rZX2YuO0taSoBp0MW1ggQT-I0cpxJxwCzXTRTSTSCz2ROwaUrt3NqmG9mmPZzLvWpnEI2DFsdw"/>
+<div class="absolute bottom-3 left-3 bg-primary-container/85 text-surface px-2.5 py-1 rounded text-label-sm font-label-sm uppercase tracking-widest">
+                Macro: Oxford Weave
+              </div>
+</div>
+<!-- Stylist Curated Note -->
+<div class="bg-surface p-5 rounded-lg flex flex-col space-y-2">
+<div class="flex items-center space-x-2 text-secondary text-label-sm font-label-sm uppercase tracking-wider">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>Lời Khuyên Stylist</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant leading-relaxed">
+                "Phối sơ mi button-down trắng dệt oxford mắt chim cùng áo blazer không đệm vai tạo nên tinh thần Sprezzatura chuẩn mực: thanh nhã mà vô cùng tự nhiên."
+              </p>
+</div>
+</div>
+</div>
+<!-- Right: Sartorial Item Breakdown & Direct Purchase Flow -->
+<div class="lg:col-span-5 flex flex-col space-y-8 pl-0 lg:pl-6">
+<div class="space-y-2">
+<div class="flex items-center space-x-3">
+<span class="text-label-md font-label-md uppercase tracking-[0.2em] text-secondary">The Milanese Gentleman</span>
+<span class="w-8 h-[1px] bg-secondary-fixed-dim"></span>
+<span class="text-label-sm font-label-sm uppercase text-outline">Thu Đông 2026</span>
+</div>
+<h2 class="text-headline-lg font-headline-lg text-primary tracking-tight">
+              Look 01: Phong Thái Quý Tộc Milan
+            </h2>
+<p class="text-body-md font-body-md text-on-surface-variant">
+              Tổ hợp trang phục biểu tượng của phong cách may đo mềm mại miền Bắc Ý. Áo blazer may tay không lớp lót đệm, giải phóng tối đa cử động cơ thể nhưng vẫn định hình phom dáng chuẩn mực.
+            </p>
+</div>
+<!-- Items Breakdown List -->
+<div class="space-y-3">
+<!-- Item 1 -->
+<div class="bg-surface-container-lowest p-4 rounded-lg flex items-center justify-between hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center space-x-4">
+<div class="w-12 h-14 bg-surface-container rounded overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Dark navy unstructured cashmere blazer jacket fabric texture" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC-dcNv_3_6dnmgp78tH4DeulsRSn00BYafo4iTO7if3DwW3L0fHYln6l2UPu_-H3o_lxjzwT--L5gbIMoH16ldFBPx1uHzlzb5M4BFA0TOfKZ5W_atUBPbu4AY4a_O6Kmm-Lg5MBphG5NdZvWnDq1oBp903UKr26JDij9VYj8L87xfro-UDHPCWfzW0EqCWHfTVaM4WagZaR2oWpgLEwTalpSq_02bhlb1bs-6QhoENM8F2DHe8wygA"/>
+</div>
+<div>
+<h4 class="text-title-md font-title-md text-primary">Blazer Deconstructed Navy Wool-Cashmere</h4>
+<p class="text-body-sm font-body-sm text-outline">Chất liệu len dệt 280g Ý, lót lụa nửa lưng</p>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="text-title-md font-title-md text-primary">2.850.000₫</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="bg-surface-container-lowest p-4 rounded-lg flex items-center justify-between hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center space-x-4">
+<div class="w-12 h-14 bg-surface-container rounded overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="White classic oxford button-down cotton shirt collar details" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiRe8jsPGb4x8CHHuin7pIxBj-NOJIvcVm2G5eqGB8tXZe0ie9fqrKZFkbfNk0QswgRA94nH5ZsJtueXXAgUxLqAk_tYVzaYTbsG3ZAkSKj1kxjZk_UV_RMXWfvfExlWuZr5bAbYwdXdado7ipAxZp3SSXzvwn8CZ2yzrMAgJ_luSUQXYuxFexlDp833lAnP5TUta8yJ8bolPXT4opX_xCqrNHK5CMqSxwoPgWQIUSQs8DWIPWKMVv-Q"/>
+</div>
+<div>
+<h4 class="text-title-md font-title-md text-primary">Sơ Mi Button-Down Oxford Royal White</h4>
+<p class="text-body-sm font-body-sm text-outline">100% sợi bông Tân Cương chải kỹ cổ điển</p>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="text-title-md font-title-md text-primary">450.000₫</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="bg-surface-container-lowest p-4 rounded-lg flex items-center justify-between hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center space-x-4">
+<div class="w-12 h-14 bg-surface-container rounded overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Grey pleated wool trousers high waisted with side adjusters" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTWmh2oYXFObJlEg09uC51VUus-69Q-O-vgpe8P9XIhUHJsFNyVl-11oifgqRvU2T7lKQFCOO1ofV7YZpV6dONnxFdzgBmvvVIAHtP5dES8Y4OQLKsolgRaryTQ5LqAVCwuGzPxXPNivctuzIP7Tvnd7zmwYeI0tcT4A-XYVTwe6r0M8OztgdgOVWGVy1TTuamgwAWr8SIZ4X3EXowhhq3ek9IJ-TCOgPvD8xLVUT-OEbg2c1N6uTxdw"/>
+</div>
+<div>
+<h4 class="text-title-md font-title-md text-primary">Quần Tây Len Xếp Ly Kép (Double Pleats)</h4>
+<p class="text-body-sm font-body-sm text-outline">Khóa hông tăng đơ Gurkha kim loại cao cấp</p>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="text-title-md font-title-md text-primary">850.000₫</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="bg-surface-container-lowest p-4 rounded-lg flex items-center justify-between hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center space-x-4">
+<div class="w-12 h-14 bg-surface-container rounded overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Jacquard silk patterned dark tie in luxurious presentation" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIYIlwJhhFEnXkjcMQqfmfh7ASf1DtSXP1HcDExgsUpRBgiO3ZYyzb497myB5tX81RQ_L5MlAeVWhlpEtfaUQJ_wfdwltbqzKmROZxdv6ziSy6IMn-gy8SjuezwRPfPqps9iovJ0Envvj42XlVCEItIadVWeJyNxxbcEiMHkki70dng8vTNt0XgOnf2x_odqWwB1WW8ygxQK9Cz-ykBFumcSxOBEz0yEf97SlUJQ0gbzHUwoCJIEZGnA"/>
+</div>
+<div>
+<h4 class="text-title-md font-title-md text-primary">Cà Vạt Lụa Dệt Jacquard Vintage Gold Dot</h4>
+<p class="text-body-sm font-body-sm text-outline">May thủ công 7-fold lụa tơ tằm nguyên chất</p>
+</div>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="text-title-md font-title-md text-primary">350.000₫</span>
+</div>
+</div>
+</div>
+<!-- Total Calculation & CTA Actions -->
+<div class="bg-surface p-6 rounded-lg space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-body-sm font-body-sm text-outline block">Trọn bộ 04 sản phẩm</span>
+<span class="text-headline-sm font-headline-sm text-primary">4.050.000₫</span>
+<span class="text-body-sm font-body-sm text-secondary line-through ml-2">4.500.000₫</span>
+</div>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded text-label-sm font-label-sm font-bold uppercase tracking-wider">
+                Tiết kiệm 10%
+              </span>
+</div>
+<div class="flex flex-col sm:flex-row gap-3">
+<button class="flex-1 bg-primary text-on-primary py-3.5 px-6 rounded text-label-md font-label-md uppercase tracking-widest hover:bg-secondary transition-colors text-center shadow-sm">
+                Mua Trọn Bộ Look 01
+              </button>
+<button class="bg-surface-container text-on-surface py-3.5 px-6 rounded text-label-md font-label-md uppercase tracking-wider hover:bg-surface-container-highest transition-colors text-center">
+                Tùy Chọn Size Từng Món
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Full Editorial Lookbook Gallery Grid (Looks 02 - 06) -->
+<section class="w-full bg-surface py-20 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto flex flex-col space-y-12">
+<!-- Section Title & Palette Preview -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6">
+<div>
+<span class="text-label-md font-label-md uppercase tracking-[0.2em] text-secondary">Editorial Gallery</span>
+<h2 class="text-headline-lg font-headline-lg text-primary tracking-tight mt-1">
+            Tuyển Tập Phối Đồ Thu Đông Tiêu Biểu
+          </h2>
+</div>
+<!-- Color Palette Swatches -->
+<div class="flex items-center space-x-3 bg-surface-container-low px-4 py-2.5 rounded-lg">
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Bảng màu BST:</span>
+<div class="flex items-center space-x-1.5" title="Deep Navy, Charcoal, Camel, Pearl White, Forest Green">
+<span class="w-5 h-5 rounded-full bg-[#1b2230] shadow-sm" title="Deep Navy"></span>
+<span class="w-5 h-5 rounded-full bg-[#2a2c30] shadow-sm" title="Charcoal Grey"></span>
+<span class="w-5 h-5 rounded-full bg-[#9c6a38] shadow-sm" title="Camel Wool"></span>
+<span class="w-5 h-5 rounded-full bg-[#f4f1e8] shadow-sm" title="Pearl White"></span>
+<span class="w-5 h-5 rounded-full bg-[#1f3027] shadow-sm" title="Forest Green"></span>
+</div>
+</div>
+</div>
+<!-- Looks Grid: Asymmetric Architectural Pacing -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<!-- LOOK 02: Autumn Overcoat Silhouette -->
+<article class="flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm group">
+<div class="aspect-[4/5] overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Handsome mature Asian man wearing tailored camel hair long double-breasted overcoat over black cashmere turtleneck sweater, walking on autumn street with golden leaves and classic European architecture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBxJODbpQIZYfX9-psEH_byoqZcB0EXVp6JSu-nnF_-ClvxrKDqXvW5p4WvP7qbRgSvNF9Sa_gmb-PwHJOtzFNoAF8s-sRGVletBH1144SKeCdLnZj_qTFxVygRY-YJGd-HibjtCasrgvERPdj4Pr1K4uxS2W3EqBFmm47_YjKEcLhGCtwjxoCB3ptQOtV6R5nfvENOXa4l1mK2GWIvHdQU5tQOicl18XExdQk5yeQ1xCb65QQnn86hig"/>
+<span class="absolute top-4 left-4 bg-primary-container text-surface px-3 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider">
+              Look 02
+            </span>
+<span class="absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-primary px-2.5 py-1 rounded text-label-sm font-label-sm">
+              Overcoat Focus
+            </span>
+</div>
+<div class="p-6 flex flex-col flex-1 justify-between space-y-4">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary">Trench &amp; Overcoat</span>
+<h3 class="text-title-lg font-title-lg text-primary mt-1">Autumn Overcoat Silhouette</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">
+                Áo măng tô dạ dáng dài màu Lạc Đà (Camel Hair 100%) x Áo len cổ lọ dệt kim Cashmere siêu mịn x Quần dạ mỏng ống suông.
+              </p>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="text-headline-sm font-headline-sm text-primary">5.290.000₫</span>
+<button class="px-4 py-2 bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface rounded text-label-sm font-label-sm uppercase tracking-wider transition-colors">
+                Xem Phối Đồ
+              </button>
+</div>
+</div>
+</article>
+<!-- LOOK 03: Minimalist Executive -->
+<article class="flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm group">
+<div class="aspect-[4/5] overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Editorial photograph of an executive gentleman wearing charcoal grey 6-button double breasted wool suit with hand-rolled lapels, standing in minimalist concrete boardroom with ambient soft natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCH0t9qBUCCwcCs7aGOC7RsB3NIiehMN1THOstr5tZx7TSzyECKTjDSJHUC295hZ6K82bpNQLnD_DrX4bXYNtjk9EXvWMQ4s3TZ3LnCISwns2giTiFIz2PJOgVRU5H5UpLpUFGG6wJ5__b9qLi_dV_ws-h-akPlSMMuQ611n5dJZ3BTLQTfArU-yRZEbKaMktL9wtldesi444RzKPhT-E1sR1aLU-sFhSOg1OjxDsWpsHcbhHzteWAQVw"/>
+<span class="absolute top-4 left-4 bg-primary-container text-surface px-3 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider">
+              Look 03
+            </span>
+<span class="absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-primary px-2.5 py-1 rounded text-label-sm font-label-sm">
+              Business Sartorial
+            </span>
+</div>
+<div class="p-6 flex flex-col flex-1 justify-between space-y-4">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary">Bespoke Tailoring</span>
+<h3 class="text-title-lg font-title-lg text-primary mt-1">Minimalist Executive Double-Breasted</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">
+                Bộ suit 6 khuy ve nhọn màu than chì cổ điển x Giày Oxford da thuộc thảo mộc thủ công x Khăn túi áo lụa trắng viền tay.
+              </p>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="text-headline-sm font-headline-sm text-primary">6.450.000₫</span>
+<button class="px-4 py-2 bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface rounded text-label-sm font-label-sm uppercase tracking-wider transition-colors">
+                Xem Phối Đồ
+              </button>
+</div>
+</div>
+</article>
+<!-- LOOK 04: Weekend Countryside Luxe -->
+<article class="flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm group">
+<div class="aspect-[4/5] overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Refined man in tan suede leather bomber jacket over forest green long sleeve knitted polo shirt and off-white tailored chinos leaning against vintage wooden door in countryside retreat." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGWTurfAtpj34giHST6T-hfssBZqxgKcsvTyJGwxxOhj8RZn6ZacTB0Pe5ZerKE1yVlDtAgJJVduPX6OAVeN7qSwTXVwTx1L-UuAgc7MrObuTY_3UMu2foGTig9vVteSlNHkC4JlomKK2KVwyDWCi1ccV9upvaP4hTJOxsF_H98qcmyWJoTL5Xz5KC14YI7yc9giBMMAJS48ONuL71a4kKIwrzEk7zfn2QE52jO7MivBAHKprEemN-xQ"/>
+<span class="absolute top-4 left-4 bg-primary-container text-surface px-3 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider">
+              Look 04
+            </span>
+<span class="absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-primary px-2.5 py-1 rounded text-label-sm font-label-sm">
+              Smart Casual
+            </span>
+</div>
+<div class="p-6 flex flex-col flex-1 justify-between space-y-4">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary">Weekend Leisure</span>
+<h3 class="text-title-lg font-title-lg text-primary mt-1">Weekend Countryside Luxe</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">
+                Áo khoác bomber da lộn (Suede Calfskin) màu thuốc lá x Áo polo dệt kim dài tay màu xanh rêu x Quần Chino trắng ngà dập ly.
+              </p>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="text-headline-sm font-headline-sm text-primary">4.150.000₫</span>
+<button class="px-4 py-2 bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface rounded text-label-sm font-label-sm uppercase tracking-wider transition-colors">
+                Xem Phối Đồ
+              </button>
+</div>
+</div>
+</article>
+<!-- LOOK 05: Midnight Black Tie -->
+<article class="flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm group">
+<div class="aspect-[4/5] overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Sophisticated Asian man wearing a luxury midnight black wool tuxedo with shawl lapel silk satin facing, white pleated dress shirt, black silk bow tie holding crystal glass in ambient evening salon." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9Hr8SO5cBKDULKTqh_ncEWXR63LLT-ZTOJnK9lJNFlUNMqS2QyVUYUOVyFuIIoZiRYoFzNTKNtf5llJ5FajXIpITb148Syo5uBxN0kYuHdTrKtAGJw91iIquiLmWt5llI_dQlbYWDPhnuqjSVsKgyWK6BYhoZgy8aIF2zVjhwMthrkwbJGFJsCzzVew-Hb6kQJLqg1Dym8KSsftBmmTNsjt1GeL7J6xFPH-hk8iIbMYjEabCctK1d3Q"/>
+<span class="absolute top-4 left-4 bg-primary-container text-surface px-3 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider">
+              Look 05
+            </span>
+<span class="absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-primary px-2.5 py-1 rounded text-label-sm font-label-sm">
+              Black Tie Gala
+            </span>
+</div>
+<div class="p-6 flex flex-col flex-1 justify-between space-y-4">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary">Dạ Tiệc Thượng Lưu</span>
+<h3 class="text-title-lg font-title-lg text-primary mt-1">Midnight Black Tie Shawl Lapel</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">
+                Tuxedo ve sam phủ lụa satin mờ kiêu hãnh x Sơ mi dập pli ngực Marcella x Nơ lụa tự thắt tinh xảo dành cho những đêm dạ vũ.
+              </p>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="text-headline-sm font-headline-sm text-primary">7.800.000₫</span>
+<button class="px-4 py-2 bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface rounded text-label-sm font-label-sm uppercase tracking-wider transition-colors">
+                Xem Phối Đồ
+              </button>
+</div>
+</div>
+</article>
+<!-- LOOK 06: Soft Sartorial Knitwear -->
+<article class="flex flex-col bg-surface-container-lowest rounded-lg overflow-hidden shadow-sm group">
+<div class="aspect-[4/5] overflow-hidden relative">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" data-alt="Portrait of stylish man wearing chunky cable-knit merino wool shawl cardigan in oat cream tone over bengal striped shirt and dark tailored flannels in library interior with warm daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwDeDc46zrUeEuY1MgmWFkkiTIHsK6i3QbL_RQC2614mpRlT3aA4v8g8HjX7oWZgP7PmDtbnjjdSIpAXFuJjjOwZJ0opHGoes1S2C0WC2LIQJ4U8sTA4PMpBbHHYuT8PVPRqaMpw3jysbOA9WWJ8Pyobz24NKwKDNbnfue6lYeAvHIJoxwABKC8SFxnljE8l9oxVOyRwBz9_azbkhW6QomF0EdCij_N41CWjmXfPRfsJ1mE2sH2iP0Mw"/>
+<span class="absolute top-4 left-4 bg-primary-container text-surface px-3 py-1 rounded text-label-sm font-label-sm uppercase tracking-wider">
+              Look 06
+            </span>
+<span class="absolute top-4 right-4 bg-surface/90 backdrop-blur-sm text-primary px-2.5 py-1 rounded text-label-sm font-label-sm">
+              Merino Knitwear
+            </span>
+</div>
+<div class="p-6 flex flex-col flex-1 justify-between space-y-4">
+<div>
+<span class="text-label-sm font-label-sm uppercase tracking-wider text-secondary">Kỹ Nghệ Dệt Kim</span>
+<h3 class="text-title-lg font-title-lg text-primary mt-1">Soft Sartorial Knitwear Shawl</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-2">
+                Áo Cardigan dệt vặn thừng dày dặn len Merino x Sơ mi sọc Bengal cổ bẻ Cutaway x Quần dạ ống xuôi 1 ly mềm mại.
+              </p>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="text-headline-sm font-headline-sm text-primary">3.650.000₫</span>
+<button class="px-4 py-2 bg-surface-container hover:bg-primary hover:text-on-primary text-on-surface rounded text-label-sm font-label-sm uppercase tracking-wider transition-colors">
+                Xem Phối Đồ
+              </button>
+</div>
+</div>
+</article>
+</div>
+<!-- Fitting Specification Callout -->
+<div class="bg-surface-container-low p-6 rounded-lg flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-secondary text-[24px]">straighten</span>
+<p class="text-body-sm font-body-sm text-on-surface">
+<strong>Thông số chuẩn mẫu trong Lookbook:</strong> Chiều cao 1m86 | Cân nặng 76kg | Vòng ngực 100cm | Mặc trang phục Size L / 50 (May chuẩn phom Châu Á).
+          </p>
+</div>
+<a class="text-label-md font-label-md uppercase tracking-wider text-primary hover:text-secondary flex items-center space-x-1 whitespace-nowrap" href="#size-guide">
+<span>Xem Bảng Thông Số Đầy Đủ</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</section>
+<!-- 4. VIP Fitting Service & Bespoke Reservation Section -->
+<section class="w-full bg-primary text-on-primary py-20 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+<div class="lg:col-span-6 space-y-6">
+<div class="flex items-center space-x-3 text-secondary-fixed">
+<span class="material-symbols-outlined text-[20px]">room_service</span>
+<span class="text-label-md font-label-md uppercase tracking-[0.2em]">VIP Atelier Experience</span>
+</div>
+<h2 class="text-headline-lg font-headline-lg text-surface tracking-tight">
+          Đặt Lịch Trải Nghiệm BST Cùng Chuyên Gia Stylist &amp; Nghệ Nhân
+        </h2>
+<p class="text-body-lg font-body-lg text-outline-variant leading-relaxed">
+          Đặc quyền dành riêng cho khách hàng VIP của NMEN Atelier: Không gian thử đồ Private Lounge riêng biệt, chuyên gia định hình phong cách cá nhân hóa và dịch vụ may đo theo số đo chính xác đến từng milimet.
+        </p>
+<div class="space-y-4 pt-2">
+<div class="flex items-start space-x-4">
+<span class="material-symbols-outlined text-secondary-fixed mt-1">check_circle</span>
+<div>
+<h4 class="text-title-md font-title-md text-surface">Tư Vấn Phong Cách 1:1 Riêng Biệt</h4>
+<p class="text-body-sm font-body-sm text-outline-variant">Phối đồ theo dáng người, tính chất công việc và sự kiện quý ông tham gia.</p>
+</div>
+</div>
+<div class="flex items-start space-x-4">
+<span class="material-symbols-outlined text-secondary-fixed mt-1">check_circle</span>
+<div>
+<h4 class="text-title-md font-title-md text-surface">Miễn Phí Chỉnh Sửa Số Đo &amp; Giao Tận Nhà</h4>
+<p class="text-body-sm font-body-sm text-outline-variant">Gia cố chi tiết ve áo, gấu quần, hạ eo chuẩn xác trong vòng 48 giờ làm việc.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- VIP Appointment Form Card -->
+<div class="lg:col-span-6 bg-primary-container p-8 lg:p-10 rounded-xl shadow-xl space-y-6 text-on-surface">
+<div class="space-y-1">
+<h3 class="text-title-lg font-headline-sm text-surface tracking-wider uppercase">
+            Đăng Ký Buổi Thử Đồ VIP
+          </h3>
+<p class="text-body-sm font-body-sm text-outline-variant">
+            Vui lòng điền thông tin để quản lý Boutique chuẩn bị phòng thử riêng cho quý khách.
+          </p>
+</div>
+<form class="space-y-4" onsubmit="event.preventDefault(); alert('Cảm ơn quý khách. Quản lý Boutique NMEN sẽ liên hệ xác nhận lịch hẹn trong vòng 15 phút.');">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-label-sm font-label-sm uppercase tracking-wider text-surface">Họ &amp; Tên Quý Ông</label>
+<input class="w-full bg-surface-container-low text-primary px-4 py-2.5 rounded text-body-sm font-body-sm focus:outline-none focus:ring-1 focus:ring-secondary" placeholder="Nguyễn Văn An" required="" type="text"/>
+</div>
+<div class="space-y-1">
+<label class="text-label-sm font-label-sm uppercase tracking-wider text-surface">Số Điện Thoại</label>
+<input class="w-full bg-surface-container-low text-primary px-4 py-2.5 rounded text-body-sm font-body-sm focus:outline-none focus:ring-1 focus:ring-secondary" placeholder="0908 xxx xxx" required="" type="tel"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-label-sm font-label-sm uppercase tracking-wider text-surface">Chọn Boutique</label>
+<select class="w-full bg-surface-container-low text-primary px-4 py-2.5 rounded text-body-sm font-body-sm focus:outline-none focus:ring-1 focus:ring-secondary">
+<option>Hà Nội — 12 Tràng Tiền, Hoàn Kiếm</option>
+<option>Hà Nội — Vincom Center Bà Triệu</option>
+<option>TP.HCM — 88 Đồng Khởi, Quận 1</option>
+<option>TP.HCM — Landmark 81, Bình Thạnh</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="text-label-sm font-label-sm uppercase tracking-wider text-surface">Thời Gian Mong Muốn</label>
+<input class="w-full bg-surface-container-low text-primary px-4 py-2.5 rounded text-body-sm font-body-sm focus:outline-none focus:ring-1 focus:ring-secondary" type="datetime-local"/>
+</div>
+</div>
+<div class="space-y-1">
+<label class="text-label-sm font-label-sm uppercase tracking-wider text-surface">Yêu Cầu Đặc Biệt (Tùy chọn)</label>
+<input class="w-full bg-surface-container-low text-primary px-4 py-2.5 rounded text-body-sm font-body-sm focus:outline-none focus:ring-1 focus:ring-secondary" placeholder="Ví dụ: Quan tâm Look 01 &amp; Look 03, chuẩn bị đồ dự tiệc cưới..." type="text"/>
+</div>
+<button class="w-full bg-secondary text-on-secondary py-3.5 px-6 rounded text-label-md font-label-md uppercase tracking-widest hover:bg-secondary-fixed hover:text-on-secondary-fixed transition-colors text-center font-bold" type="submit">
+            Xác Nhận Đặt Lịch Riêng
+          </button>
+</form>
+</div>
+</div>
+</section>
+<!-- 5. Editorial Catalog Download & Share Section -->
+<section class="w-full bg-surface-container py-16 px-6 lg:px-12">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 bg-surface p-8 lg:p-12 rounded-xl shadow-sm">
+<div class="space-y-3 max-w-xl">
+<span class="text-label-md font-label-md uppercase tracking-[0.2em] text-secondary">Bản In Kỹ Thuật Số</span>
+<h3 class="text-headline-md font-headline-md text-primary tracking-tight">
+          Tải Về Trọn Bộ Catalog Lookbook BST Thu Đông 2026 (PDF)
+        </h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant leading-relaxed">
+          Bản phát hành đặc biệt với đầy đủ 24 looks, sơ đồ phân giải dệt may của các dòng vải cao cấp Ý và bài luận chuyên sâu về phong cách Sprezzatura của giám đốc sáng tạo.
+        </p>
+</div>
+<div class="flex flex-col sm:flex-row items-center gap-4 flex-shrink-0 w-full sm:w-auto">
+<a class="w-full sm:w-auto flex items-center justify-center space-x-2 bg-primary text-on-primary py-3.5 px-6 rounded text-label-md font-label-md uppercase tracking-wider hover:bg-secondary transition-colors" href="#download-catalog" onclick="alert('Đang tải file PDF Lookbook BST Thu Đông 2026 (Kích thước: 38MB)...');">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Tải Lookbook PDF (38MB)</span>
+</a>
+<button class="w-full sm:w-auto flex items-center justify-center space-x-2 bg-surface-container-low text-on-surface py-3.5 px-6 rounded text-label-md font-label-md uppercase tracking-wider hover:bg-surface-container-highest transition-colors" onclick="navigator.clipboard.writeText(window.location.href); alert('Đã sao chép liên kết Lookbook để chia sẻ!');">
+<span class="material-symbols-outlined text-[18px]">share</span>
+<span>Chia Sẻ Bộ Sưu Tập</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<script>
+  // Simple interactive filter toggle for lookbook tabs
+  document.querySelectorAll('#lookbook-filter-group .filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#lookbook-filter-group .filter-btn').forEach(b => {
+        b.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+        b.classList.add('bg-surface-container-low', 'text-on-surface');
+      });
+      this.classList.remove('bg-surface-container-low', 'text-on-surface');
+      this.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+    });
+  });
+</script></main>
+<!-- 9. Shared Component: Footer (Editorial Footer) -->
+<footer class="bg-surface-container-lowest dark:bg-primary-container text-primary dark:text-inverse-primary full-width border-t border-surface-variant dark:border-tertiary-container transition-colors duration-150 ease-in-out">
+<div class="max-w-7xl mx-auto px-6 py-16">
+<!-- Newsletter & VIP Privilege Section -->
+<div class="pb-12 mb-12 border-b border-surface-variant dark:border-tertiary-container grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+<div class="lg:col-span-6 space-y-2">
+<span class="text-label-md font-label-md uppercase tracking-widest text-secondary block">Exclusive Privilege</span>
+<h3 class="text-title-lg font-headline-sm tracking-widest uppercase text-primary dark:text-inverse-primary">
+            ĐĂNG KÝ NHẬN ĐẶC QUYỀN VIP &amp; BẢN TIN THỜI TRANG
+          </h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant">
+            Nhận ngay voucher giảm 10% cho đơn hàng đầu tiên cùng đặc quyền xem trước các bộ sưu tập giới hạn.
+          </p>
+</div>
+<div class="lg:col-span-6">
+<form class="flex flex-col sm:flex-row gap-2" onsubmit="event.preventDefault(); alert('Cảm ơn quý khách đã đăng ký đặc quyền NMEN Atelier.');">
+<input class="flex-grow bg-surface-container-low dark:bg-tertiary-container border border-surface-variant dark:border-tertiary-container text-body-sm font-body-sm text-on-surface dark:text-inverse-on-surface px-4 py-3 rounded focus:outline-none focus:border-primary" placeholder="Nhập địa chỉ email của quý ông..." required="" type="email"/>
+<button class="bg-primary text-on-primary dark:bg-inverse-surface dark:text-inverse-on-surface px-6 py-3 rounded font-label-md text-label-md uppercase tracking-widest hover:bg-secondary transition-colors whitespace-nowrap" type="submit">
+              Đăng ký ngay
+            </button>
+</form>
+</div>
+</div>
+<!-- Main Footer Columns -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
+<!-- Brand Information -->
+<div class="lg:col-span-2 space-y-4">
+<span class="text-title-lg font-headline-sm tracking-widest uppercase text-primary dark:text-inverse-primary block">
+            NMEN
+          </span>
+<p class="text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant max-w-sm">
+            Nmen Atelier định vị thương hiệu thời trang nam cao cấp với phong thái tối giản, lịch lãm và kỹ nghệ may đo thủ công đương đại. Tự hào đồng hành cùng hơn 100.000 quý ông Việt Nam.
+          </p>
+<div class="space-y-1 text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant">
+<p><strong>Hà Nội:</strong> 12 Tràng Tiền, Hoàn Kiếm | Tầng 2, Vincom Center Bà Triệu</p>
+<p><strong>TP.HCM:</strong> 88 Đồng Khởi, Quận 1 | Tầng 3, Landmark 81</p>
+<p><strong>Hotline:</strong> 1900 6868 (8:30 - 22:00 hàng ngày)</p>
+</div>
+</div>
+<!-- Links from Blueprint: Về NMEN & Boutique -->
+<div class="space-y-3">
+<h4 class="text-label-md font-label-md uppercase tracking-wider text-primary dark:text-inverse-primary">Thương Hiệu</h4>
+<ul class="space-y-2 text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant">
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#about">Về NMEN</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#boutique">Hệ Thống Boutique</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#quality">Cam Kết Chất Lượng</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#career">Tuyển Dụng Nghệ Nhân</a></li>
+</ul>
+</div>
+<!-- Links from Blueprint: Hỗ trợ & Chính sách -->
+<div class="space-y-3">
+<h4 class="text-label-md font-label-md uppercase tracking-wider text-primary dark:text-inverse-primary">Hỗ Trợ Khách Hàng</h4>
+<ul class="space-y-2 text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant">
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#size-guide">Hướng Dẫn Chọn Size</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#returns">Chính Sách Đổi Trả</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#privacy">Chính Sách Bảo Mật</a></li>
+<li><a class="hover:text-secondary dark:hover:text-secondary-fixed transition-colors duration-200" href="#faq">Câu Hỏi Thường Gặp</a></li>
+</ul>
+</div>
+<!-- Payment Badges & Certifications -->
+<div class="space-y-3">
+<h4 class="text-label-md font-label-md uppercase tracking-wider text-primary dark:text-inverse-primary">Phương Thức Thanh Toán</h4>
+<div class="grid grid-cols-3 gap-2 pt-1">
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">VNPAY</span>
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">MOMO</span>
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">VISA</span>
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">MASTER</span>
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">APPLE PAY</span>
+<span class="border border-surface-variant text-[11px] font-bold text-center py-1.5 rounded bg-surface text-on-surface">COD</span>
+</div>
+<div class="pt-2">
+<span class="inline-flex items-center space-x-1.5 text-label-sm font-label-sm text-on-surface-variant border border-surface-variant px-2.5 py-1 rounded">
+<span class="material-symbols-outlined text-[16px] text-secondary" data-icon="verified">verified</span>
+<span>Đã thông báo Bộ Công Thương</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Copyright Sub-bar -->
+<div class="pt-8 border-t border-surface-variant dark:border-tertiary-container flex flex-col sm:flex-row items-center justify-between text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant gap-4">
+<p>© 2025 NMEN Atelier. Bản quyền thuộc về Nmen Menswear.</p>
+<div class="flex items-center space-x-6 text-label-sm font-label-sm">
+<a class="hover:text-primary dark:hover:text-inverse-primary transition-colors" href="#terms">Điều khoản dịch vụ</a>
+<a class="hover:text-primary dark:hover:text-inverse-primary transition-colors" href="#privacy">Bảo mật thông tin</a>
+<a class="hover:text-primary dark:hover:text-inverse-primary transition-colors" href="#sitemap">Sơ đồ website</a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>
