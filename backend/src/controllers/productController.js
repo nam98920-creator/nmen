@@ -163,7 +163,7 @@ async function getProducts(req, res, next) {
       products = allMatched.slice(start, start + limit);
     } else {
       let sortOption = { created_at: -1 };
-      if (sort === 'best_seller') sortOption = { sold_count: -1, created_at: -1 };
+      if (sort === 'best_seller' || sort === 'bestseller') sortOption = { sold_count: -1, created_at: -1 };
 
       const skip = (page - 1) * limit;
       [products, total] = await Promise.all([
@@ -563,6 +563,12 @@ async function adminCreateProduct(req, res, next) {
         return res.status(400).json({ success: false, message: 'Giá khuyến mãi không hợp lệ' });
       }
       parsedSalePrice = Number(sale_price);
+      if (parsedSalePrice > Number(base_price)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Giá khuyến mãi không được lớn hơn giá niêm yết gốc',
+        });
+      }
     }
 
     const category = await Category.findById(category_id);
@@ -752,6 +758,12 @@ async function adminUpdateProduct(req, res, next) {
         }
         product.sale_price = Number(sale_price);
       }
+    }
+    if (product.sale_price !== null && product.sale_price > product.base_price) {
+      return res.status(400).json({
+        success: false,
+        message: 'Giá khuyến mãi không được lớn hơn giá niêm yết gốc',
+      });
     }
     if (typeof thumbnail === 'string' && thumbnail.trim()) product.thumbnail = thumbnail.trim();
     if (Array.isArray(gallery)) product.gallery = gallery.map((g) => String(g));

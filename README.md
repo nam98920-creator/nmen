@@ -40,6 +40,24 @@ Kiểm tra nhanh máy chủ: mở `http://127.0.0.1:5000/api/health`.
 
 ---
 
+## Hướng dẫn chạy Front-end cục bộ (Next.js)
+
+Mở một cửa sổ terminal mới (giữ nguyên MongoDB và Back-end đang chạy):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Truy cập website tại:
+- **Trang Khách hàng (Storefront):** `http://127.0.0.1:3000`
+- **Trang Quản trị (Admin Dashboard):** `http://127.0.0.1:3000/admin` (đăng nhập bằng `admin@nmen.vn`)
+
+> Ghi chú: `frontend/next.config.mjs` đã cấu hình sẵn `rewrites` chuyển tiếp `/api/*` sang `http://127.0.0.1:5000/api/*` nên Cookie đăng nhập, CSRF và ảnh upload hoạt động đồng bộ ngay trên cùng origin `http://127.0.0.1:3000`.
+
+---
+
 ## Tài khoản thử nghiệm (sau khi chạy `npm run seed`)
 | Vai trò | Email | Mật khẩu | Ghi chú |
 | :--- | :--- | :--- | :--- |

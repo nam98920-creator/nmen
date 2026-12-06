@@ -1,0 +1,473 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { fetchApi, formatPrice, formatDate, FALLBACK_IMG } from '@/services/api';
+import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
+import ProductCard from '@/components/ProductCard';
+
+export default function ProductDetailPage() {
+  const { slug } = useParams();
+  const router = useRouter();
+  const { addToCart } = useCart();
+  const { user, wishlistIds, toggleWishlist } = useAuth();
+  const { showToast } = useToast();
+
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(null);
+  const [activeImage, setActiveImage] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    async function loadDetail() {
+      setLoading(true);
+      setQuantity(1);
+      try {
+        const res = await fetchApi(`/api/products/${slug}`);
+        const detail = res.data;
+        setData(detail);
+        setActiveImage(detail.product.thumbnail || FALLBACK_IMG);
+
+        if (detail.variants && detail.variants.length > 0) {
+          const firstAvailable =
+            detail.variants.find((v) => v.stock > 0) || detail.variants[0];
+          setSelectedColor(firstAvailable.color);
+          setSelectedSize(firstAvailable.size);
+          if (firstAvailable.variant_image) {
+            setActiveImage(firstAvailable.variant_image);
+          }
+        }
+      } catch (err) {
+        setData(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+    if (slug) loadDetail();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-6 py-16 text-center text-outline">
+        Đang tải thông tin sản phẩm...
+      </div>
+    );
+  }
+
+  if (!data || !data.product) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-20 text-center space-y-4">
+        <h1 className="text-headline-md font-headline-md text-primary">Không tìm thấy sản phẩm</h1>
+        <Link
+          href="/products"
+          className="inline-block px-6 py-3 bg-primary text-on-primary rounded-lg text-label-md uppercase"
+        >
+          Quay lại danh sách sản phẩm
+        </Link>
+      </div>
+    );
+  }
+
+  const { product, variants = [], reviews = [], review_summary, related = [] } = data;
+  const isLiked = wishlistIds.includes(String(product._id));
+
+  // Tách danh sách màu và size duy nhất
+  const colors = [];
+  const seenColors = new Set();
+  for (const v of variants) {
+    if (!seenColors.has(v.color)) {
+      seenColors.add(v.color);
+      colors.push({ color: v.color, hex: v.color_hex || '#121316' });
+    }
+  }
+
+  const sizesForColor = variants
+    .filter((v) => v.color === selectedColor)
+    .map((v) => v.size);
+  const allSizes = Array.from(new Set(variants.map((v) => v.size)));
+
+  const currentVariant = variants.find(
+    (v) => v.color === selectedColor && v.size === selectedSize
+  );
+
+  const displayPrice =
+    (currentVariant && currentVariant.price) ||
+    (product.sale_price !== null ? product.sale_price : product.base_price);
+
+  const galleryImages = Array.from(
+    new Set(
+      [
+        product.thumbnail,
+        ...(product.gallery || []),
+        ...variants.map((v) => v.variant_image).filter(Boolean),
+      ].filter(Boolean)
+    )
+  );
+
+  function handleSelectColor(colorName) {
+    setSelectedColor(colorName);
+    const matching = variants.filter((v) => v.color === colorName);
+    const sameSize = matching.find((v) => v.size === selectedSize);
+    const chosen = sameSize || matching.find((v) => v.stock > 0) || matching[0];
+    if (chosen) {
+      setSelectedSize(chosen.size);
+      if (chosen.variant_image) setActiveImage(chosen.variant_image);
+    }
+    setQuantity(1);
+  }
+
+  function handleAddToCart(redirectToCheckout = false) {
+    if (!currentVariant) {
+      showToast('Vui lòng chọn đầy đủ màu sắc và kích cỡ', 'error');
+      return;
+    }
+    if (currentVariant.stock <= 0) {
+      showToast('Biến thể này hiện đã hết hàng', 'error');
+      return;
+    }
+    addToCart({
+      variant_id: currentVariant._id,
+      product_id: product._id,
+      name: product.name,
+      slug: product.slug,
+      thumbnail: currentVariant.variant_image || product.thumbnail,
+      sku: currentVariant.sku,
+      size: currentVariant.size,
+      color: currentVariant.color,
+      price: currentVariant.price,
+      stock: currentVariant.stock,
+      quantity,
+    });
+    showToast('Đã thêm sản phẩm vào giỏ hàng');
+    if (redirectToCheckout) {
+      router.push('/cart');
+    }
+  }
+
+  async function handleToggleWishlist() {
+    if (!user) {
+      showToast('Vui lòng đăng nhập để lưu sản phẩm yêu thích', 'info');
+      router.push('/login');
+      return;
+    }
+    try {
+      const liked = await toggleWishlist(product._id);
+      showToast(liked ? 'Đã thêm vào yêu thích' : 'Đã bỏ khỏi yêu thích');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-14">
+      {/* Breadcrumb */}
+      <nav className="text-body-sm text-outline flex items-center gap-2 flex-wrap">
+        <Link href="/" className="hover:text-primary">
+          Trang chủ
+        </Link>
+        <span>/</span>
+        <Link href="/products" className="hover:text-primary">
+          Sản phẩm
+        </Link>
+        {product.category_id && (
+          <>
+            <span>/</span>
+            <Link
+              href={`/products?category=${product.category_id.slug}`}
+              className="hover:text-primary"
+            >
+              {product.category_id.name}
+            </Link>
+          </>
+        )}
+        <span>/</span>
+        <span className="text-primary font-medium">{product.name}</span>
+      </nav>
+
+      {/* Main Product Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* Ảnh sản phẩm */}
+        <div className="lg:col-span-6 space-y-4">
+          <div className="aspect-[4/5] bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden">
+            <img
+              src={activeImage || FALLBACK_IMG}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          {galleryImages.length > 1 && (
+            <div className="grid grid-cols-5 gap-3">
+              {galleryImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImage(img)}
+                  className={`aspect-square rounded-lg overflow-hidden border-2 ${
+                    activeImage === img ? 'border-primary' : 'border-surface-variant'
+                  }`}
+                >
+                  <img src={img} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Thông tin & Chọn biến thể SKU */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="space-y-2 border-b border-surface-variant pb-5">
+            {product.category_id && (
+              <p className="text-label-md uppercase tracking-widest text-secondary">
+                {product.category_id.name}
+              </p>
+            )}
+            <h1 className="text-headline-md sm:text-headline-lg font-headline-md text-primary">
+              {product.name}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-4 text-body-sm text-outline">
+              <span className="flex items-center gap-1 text-primary font-medium">
+                <span
+                  className="material-symbols-outlined text-secondary text-[16px]"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  star
+                </span>
+                {review_summary && review_summary.avg_rating > 0
+                  ? `${review_summary.avg_rating} (${review_summary.total_reviews} đánh giá)`
+                  : 'Chưa có đánh giá'}
+              </span>
+              <span>|</span>
+              <span>Đã bán: {product.sold_count || 0}</span>
+              <span>|</span>
+              <span>
+                SKU:{' '}
+                <strong className="text-primary">
+                  {(currentVariant && currentVariant.sku) || 'Chưa chọn'}
+                </strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Giá */}
+          <div className="flex items-baseline gap-3">
+            <span className="text-3xl font-bold text-primary">{formatPrice(displayPrice)}</span>
+            {product.sale_price !== null && product.sale_price < product.base_price && (
+              <span className="text-body-lg text-outline line-through">
+                {formatPrice(product.base_price)}
+              </span>
+            )}
+          </div>
+
+          {/* Chọn màu sắc */}
+          <div className="space-y-2.5">
+            <p className="text-body-sm font-semibold text-primary">
+              Màu sắc: <span className="font-normal text-on-surface-variant">{selectedColor}</span>
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              {colors.map((c) => (
+                <button
+                  key={c.color}
+                  type="button"
+                  onClick={() => handleSelectColor(c.color)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-body-sm transition-colors ${
+                    selectedColor === c.color
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-surface-variant bg-surface-container-lowest hover:border-primary'
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full border border-outline-variant"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                  <span>{c.color}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Chọn kích cỡ */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-body-sm font-semibold text-primary">
+                Kích cỡ (Size): <span className="font-normal text-on-surface-variant">{selectedSize}</span>
+              </p>
+              <span className="text-body-sm text-outline">
+                {currentVariant
+                  ? currentVariant.stock > 0
+                    ? `Còn ${currentVariant.stock} sản phẩm`
+                    : 'Tạm hết hàng'
+                  : 'Không có sẵn biến thể này'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {allSizes.map((sz) => {
+                const variantForSize = variants.find(
+                  (v) => v.color === selectedColor && v.size === sz
+                );
+                const disabled = !variantForSize || variantForSize.stock <= 0;
+                const active = selectedSize === sz && sizesForColor.includes(sz);
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setSelectedSize(sz);
+                      setQuantity(1);
+                    }}
+                    className={`min-w-[48px] px-4 py-2 rounded-lg border text-body-sm font-medium transition-colors disabled:opacity-35 disabled:line-through ${
+                      active
+                        ? 'border-primary bg-primary text-on-primary'
+                        : 'border-surface-variant bg-surface-container-lowest hover:border-primary'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Số lượng & Nút mua */}
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="inline-flex items-center border border-surface-variant rounded-lg bg-surface-container-lowest">
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="px-3.5 py-2.5 hover:bg-surface-container text-primary"
+              >
+                −
+              </button>
+              <span className="px-4 py-2.5 text-body-md font-semibold min-w-[44px] text-center">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setQuantity((q) =>
+                    Math.min((currentVariant && currentVariant.stock) || 1, q + 1)
+                  )
+                }
+                className="px-3.5 py-2.5 hover:bg-surface-container text-primary"
+              >
+                +
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={!currentVariant || currentVariant.stock <= 0}
+              onClick={() => handleAddToCart(false)}
+              className="flex-1 bg-primary text-on-primary py-3 px-6 rounded-lg text-label-md uppercase tracking-widest hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+            >
+              Thêm Vào Giỏ Hàng
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleWishlist}
+              className="p-3 rounded-lg border border-surface-variant bg-surface-container-lowest hover:border-primary"
+              title="Yêu thích"
+            >
+              <span
+                className={`material-symbols-outlined text-[22px] ${
+                  isLiked ? 'text-error' : 'text-on-surface-variant'
+                }`}
+                style={{ fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0" }}
+              >
+                favorite
+              </span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={!currentVariant || currentVariant.stock <= 0}
+            onClick={() => handleAddToCart(true)}
+            className="w-full border border-primary text-primary py-3 rounded-lg text-label-md uppercase tracking-widest hover:bg-primary hover:text-on-primary disabled:opacity-40 transition-colors"
+          >
+            Mua Ngay &amp; Thanh Toán
+          </button>
+
+          {/* Chất liệu & Mô tả */}
+          <div className="pt-4 border-t border-surface-variant space-y-3 text-body-md text-on-surface-variant">
+            {product.material && (
+              <p>
+                <strong className="text-primary">Chất liệu:</strong> {product.material}
+              </p>
+            )}
+            <p className="leading-relaxed whitespace-pre-line">{product.description}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Đánh giá từ khách hàng */}
+      <section className="pt-10 border-t border-surface-variant space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-headline-sm font-headline-sm text-primary">
+              Đánh Giá Từ Khách Hàng ({reviews.length})
+            </h2>
+            <p className="text-body-sm text-outline">
+              Chỉ khách hàng đã mua và hoàn thành đơn hàng mới có thể gửi đánh giá trong trang Cá nhân.
+            </p>
+          </div>
+        </div>
+
+        {reviews.length === 0 ? (
+          <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-8 text-center text-outline text-body-sm">
+            Sản phẩm chưa có đánh giá nào.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {reviews.map((rev) => (
+              <div
+                key={rev._id}
+                className="bg-surface-container-lowest border border-surface-variant rounded-lg p-5 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-primary">
+                    {(rev.user_id && rev.user_id.full_name) || 'Khách hàng NMEN'}
+                  </p>
+                  <span className="text-body-sm text-outline">{formatDate(rev.created_at)}</span>
+                </div>
+                <div className="flex items-center text-secondary">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <span
+                      key={i}
+                      className="material-symbols-outlined text-[16px]"
+                      style={{
+                        fontVariationSettings: i < rev.rating ? "'FILL' 1" : "'FILL' 0",
+                      }}
+                    >
+                      star
+                    </span>
+                  ))}
+                </div>
+                <p className="text-body-sm text-on-surface-variant">{rev.comment}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Sản phẩm liên quan */}
+      {related.length > 0 && (
+        <section className="pt-10 border-t border-surface-variant space-y-6">
+          <h2 className="text-headline-sm font-headline-sm text-primary">Sản Phẩm Liên Quan</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {related.map((item) => (
+              <ProductCard key={item._id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 node_modules/
+.next/
 .env
 backend/uploads/*
 !backend/uploads/.gitkeep

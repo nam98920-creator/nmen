@@ -24,21 +24,56 @@ const STATUS_LABELS = {
   cancelled: 'Đã hủy',
 };
 
+function buildDemoQrDataUri(content, amount) {
+  const safeLabel = String(content || 'NMEN DEMO').replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+    <rect width="240" height="240" fill="#ffffff"/>
+    <rect x="16" y="16" width="56" height="56" fill="none" stroke="#1b1c1a" stroke-width="8"/>
+    <rect x="32" y="32" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="168" y="16" width="56" height="56" fill="none" stroke="#1b1c1a" stroke-width="8"/>
+    <rect x="184" y="32" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="16" y="168" width="56" height="56" fill="none" stroke="#1b1c1a" stroke-width="8"/>
+    <rect x="32" y="184" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="92" y="24" width="16" height="16" fill="#1b1c1a"/>
+    <rect x="120" y="24" width="24" height="16" fill="#1b1c1a"/>
+    <rect x="92" y="52" width="32" height="16" fill="#1b1c1a"/>
+    <rect x="24" y="92" width="16" height="32" fill="#1b1c1a"/>
+    <rect x="52" y="100" width="20" height="20" fill="#1b1c1a"/>
+    <rect x="168" y="96" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="200" y="92" width="20" height="36" fill="#1b1c1a"/>
+    <rect x="96" y="168" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="136" y="168" width="20" height="20" fill="#1b1c1a"/>
+    <rect x="168" y="176" width="24" height="24" fill="#1b1c1a"/>
+    <rect x="200" y="188" width="20" height="28" fill="#1b1c1a"/>
+    <rect x="120" y="200" width="36" height="16" fill="#1b1c1a"/>
+    <rect x="72" y="88" width="96" height="64" rx="6" fill="#fbf9f5" stroke="#775a19" stroke-width="2"/>
+    <text x="120" y="113" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#1b1c1a">QR DEMO</text>
+    <text x="120" y="130" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#775a19">${safeLabel}</text>
+    <text x="120" y="144" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#46464b">${Number(amount || 0).toLocaleString('vi-VN')}d</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 function buildVietQrInfo(order, payment) {
   if (!payment || payment.payment_method !== 'BANK_QR') {
     return null;
   }
 
-  const bank_id = process.env.VIETQR_BANK_ID || 'MB';
-  const account_no = process.env.VIETQR_ACCOUNT_NO || '988866889999';
-  const account_name = process.env.VIETQR_ACCOUNT_NAME || 'CUA HANG THOI TRANG NMEN';
+  const bank_id = (process.env.VIETQR_BANK_ID || 'MB').trim();
+  const account_no = (process.env.VIETQR_ACCOUNT_NO || '0000000000').trim();
+  const account_name = (process.env.VIETQR_ACCOUNT_NAME || 'TAI KHOAN DEMO NMEN').trim();
   const content =
     payment.transaction_code || `NMEN ${String(order.order_code || '').replace(/-/g, '')}`;
   const amount = order.final_amount;
 
-  const qr_url = `https://img.vietqr.io/image/${bank_id}-${account_no}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(
-    content
-  )}&accountName=${encodeURIComponent(account_name)}`;
+  const is_demo =
+    !account_no || /^0+$/.test(account_no) || account_no.toUpperCase().includes('DEMO');
+
+  const qr_url = is_demo
+    ? buildDemoQrDataUri(content, amount)
+    : `https://img.vietqr.io/image/${bank_id}-${account_no}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(
+        content
+      )}&accountName=${encodeURIComponent(account_name)}`;
 
   return {
     bank_id,
@@ -46,6 +81,7 @@ function buildVietQrInfo(order, payment) {
     account_name,
     amount,
     content,
+    is_demo,
     qr_url,
   };
 }
@@ -503,8 +539,8 @@ async function cancelMyOrder(req, res, next) {
     await restoreOrderStockAndVoucher(order);
 
     const payment = await Payment.findOne({ order_id: order._id });
-    if (payment && payment.status === 'paid') {
-      payment.status = 'refunded';
+    if (payment) {
+      payment.status = payment.status === 'paid' ? 'refunded' : 'failed';
       await payment.save();
     }
 
