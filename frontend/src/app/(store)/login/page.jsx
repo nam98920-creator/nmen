@@ -6,6 +6,18 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 
+// Chỉ cho phép chuyển hướng tới đường dẫn nội bộ của Storefront (chặn Open Redirect và /admin)
+function getSafeRedirectTarget(redirectTo) {
+  const isSafeInternalPath =
+    typeof redirectTo === 'string' && redirectTo.startsWith('/') && !redirectTo.startsWith('//');
+
+  if (isSafeInternalPath && redirectTo !== '/admin' && !redirectTo.startsWith('/admin/')) {
+    return redirectTo;
+  }
+
+  return '/';
+}
+
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -32,13 +44,7 @@ function LoginContent() {
 
   useEffect(() => {
     if (user) {
-      if (redirectTo) {
-        router.replace(redirectTo);
-      } else if (user.role === 'admin') {
-        router.replace('/admin');
-      } else {
-        router.replace('/');
-      }
+      router.replace(getSafeRedirectTarget(redirectTo));
     }
   }, [user, redirectTo, router]);
 
@@ -47,15 +53,9 @@ function LoginContent() {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      const loggedUser = await login(loginEmail.trim(), loginPassword);
+      await login(loginEmail.trim(), loginPassword);
       showToast('Đăng nhập thành công!');
-      if (redirectTo) {
-        router.push(redirectTo);
-      } else if (loggedUser && loggedUser.role === 'admin') {
-        router.push('/admin');
-      } else {
-        router.push('/');
-      }
+      router.push(getSafeRedirectTarget(redirectTo));
     } catch (err) {
       setErrorMsg(err.message || 'Đăng nhập thất bại');
     } finally {
@@ -86,7 +86,7 @@ function LoginContent() {
         password: regPassword,
       });
       showToast('Đăng ký tài khoản thành công!');
-      router.push(redirectTo || '/');
+      router.push(getSafeRedirectTarget(redirectTo));
     } catch (err) {
       setErrorMsg(err.message || 'Đăng ký thất bại');
     } finally {
@@ -115,7 +115,11 @@ function LoginContent() {
           <div className="pt-8 mt-8 border-t border-tertiary-container space-y-2 text-body-sm text-outline-variant">
             <p className="text-secondary-fixed font-medium">Tài khoản demo (môi trường học tập):</p>
             <p>Khách hàng: khachhang@nmen.vn / Nmen@2026</p>
-            <p>Quản trị viên: admin@nmen.vn / Nmen@2026</p>
+            <p className="pt-1">
+              <Link href="/admin/login" className="text-secondary-fixed hover:underline">
+                Đăng nhập cổng Quản trị viên →
+              </Link>
+            </p>
           </div>
         </div>
 

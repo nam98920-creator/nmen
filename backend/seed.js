@@ -706,6 +706,33 @@ async function runSeed() {
       });
     }
 
+    // Đồng bộ lại sold_count của Product và used_count của Voucher khớp thực tế với đơn hàng đã seed
+    const completedOrderIds = createdOrders
+      .filter((o) => o.order_status === 'completed')
+      .map((o) => o._id);
+    const completedDetails = await OrderDetail.find({ order_id: { $in: completedOrderIds } }).lean();
+    const soldCountMap = {};
+    for (const d of completedDetails) {
+      const pid = String(d.product_id);
+      soldCountMap[pid] = (soldCountMap[pid] || 0) + (d.quantity || 0);
+    }
+    await Product.updateMany({}, { $set: { sold_count: 0 } });
+    for (const [pid, qty] of Object.entries(soldCountMap)) {
+      await Product.updateOne({ _id: pid }, { $set: { sold_count: qty } });
+    }
+
+    const voucherUsedMap = {};
+    for (const o of createdOrders) {
+      if (o.voucher_id && o.order_status !== 'cancelled') {
+        const vid = String(o.voucher_id);
+        voucherUsedMap[vid] = (voucherUsedMap[vid] || 0) + 1;
+      }
+    }
+    await Voucher.updateMany({}, { $set: { used_count: 0 } });
+    for (const [vid, count] of Object.entries(voucherUsedMap)) {
+      await Voucher.updateOne({ _id: vid }, { $set: { used_count: count } });
+    }
+
     // 6. Reviews (gắn với các đơn đã completed)
     await Review.insertMany([
       {

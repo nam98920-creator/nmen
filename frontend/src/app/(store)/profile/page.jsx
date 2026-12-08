@@ -163,6 +163,18 @@ export default function ProfilePage() {
     }
   }
 
+  function openReviewModal(target) {
+    setReviewRating(5);
+    setReviewComment('');
+    setReviewTarget(target);
+  }
+
+  function closeReviewModal() {
+    setReviewTarget(null);
+    setReviewRating(5);
+    setReviewComment('');
+  }
+
   async function handleSubmitReview(e) {
     e.preventDefault();
     if (!reviewTarget) return;
@@ -178,9 +190,8 @@ export default function ProfilePage() {
         },
       });
       showToast('Cảm ơn bạn đã gửi đánh giá sản phẩm!');
-      setReviewTarget(null);
-      setReviewRating(5);
-      setReviewComment('');
+      closeReviewModal();
+      loadOrders();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -337,6 +348,11 @@ export default function ProfilePage() {
                     };
                     const paySt =
                       (order.payment && PAYMENT_STATUS_INFO[order.payment.status]) || null;
+                    const canShowQr =
+                      order.payment &&
+                      order.payment.payment_method === 'BANK_QR' &&
+                      order.payment.status === 'unpaid' &&
+                      order.order_status !== 'cancelled';
 
                     return (
                       <div
@@ -379,11 +395,11 @@ export default function ProfilePage() {
                                 <span className="font-semibold text-primary">
                                   {formatPrice(item.total_price)}
                                 </span>
-                                {order.order_status === 'completed' && (
+                                {order.order_status === 'completed' && !item.is_reviewed && (
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      setReviewTarget({
+                                      openReviewModal({
                                         order_id: order._id,
                                         product_id:
                                           (item.product_id && item.product_id._id) ||
@@ -414,7 +430,7 @@ export default function ProfilePage() {
                               href={`/order-success?id=${order._id}`}
                               className="px-3.5 py-1.5 rounded-lg border border-surface-variant text-body-sm hover:border-primary"
                             >
-                              Chi tiết / QR
+                              {canShowQr ? 'Chi tiết / QR' : 'Chi tiết'}
                             </Link>
                             {order.order_status === 'pending' && (
                               <button
@@ -635,7 +651,7 @@ export default function ProfilePage() {
       {/* Modal Đánh giá sản phẩm */}
       <Modal
         open={Boolean(reviewTarget)}
-        onClose={() => setReviewTarget(null)}
+        onClose={closeReviewModal}
         title="Đánh Giá Sản Phẩm"
       >
         <form onSubmit={handleSubmitReview} className="space-y-4">
@@ -687,7 +703,7 @@ export default function ProfilePage() {
           <div className="flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setReviewTarget(null)}
+              onClick={closeReviewModal}
               className="px-4 py-2 rounded-lg border border-surface-variant text-body-sm"
             >
               Đóng

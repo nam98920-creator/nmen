@@ -51,17 +51,19 @@ npm run dev
 ```
 
 Truy cập website tại:
-- **Trang Khách hàng (Storefront):** `http://127.0.0.1:3000`
-- **Trang Quản trị (Admin Dashboard):** `http://127.0.0.1:3000/admin` (đăng nhập bằng `admin@nmen.vn`)
+- **Trang Khách hàng (Storefront):** `http://127.0.0.1:3000` (đăng nhập khách hàng tại `/login`)
+- **Trang Quản trị (Admin Dashboard):** `http://127.0.0.1:3000/admin` (cổng đăng nhập quản trị riêng tại `http://127.0.0.1:3000/admin/login`, dùng tài khoản `admin@nmen.vn`)
 
-> Ghi chú: `frontend/next.config.mjs` đã cấu hình sẵn `rewrites` chuyển tiếp `/api/*` sang `http://127.0.0.1:5000/api/*` nên Cookie đăng nhập, CSRF và ảnh upload hoạt động đồng bộ ngay trên cùng origin `http://127.0.0.1:3000`.
+> Ghi chú:
+> - `frontend/next.config.mjs` đã cấu hình sẵn `rewrites` chuyển tiếp `/api/*` sang `http://127.0.0.1:5000/api/*` nên Cookie đăng nhập, CSRF và ảnh upload hoạt động đồng bộ ngay trên cùng origin `http://127.0.0.1:3000`.
+> - Hệ thống tách biệt hoàn toàn phiên đăng nhập giữa Khách hàng (`nmen_token`, `Path=/`) và Quản trị viên (`nmen_admin_token`, `Path=/api/admin`). Admin không thể đăng nhập ở `/login`, Khách hàng không thể đăng nhập ở `/admin/login`, và có thể mở song song 2 tab đăng nhập cả hai vai trò cùng lúc trên cùng một trình duyệt.
 
 ---
 
 ## Tài khoản thử nghiệm (sau khi chạy `npm run seed`)
-| Vai trò | Email | Mật khẩu | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| Quản trị viên (Admin) | `admin@nmen.vn` | `Nmen@2026` | Toàn quyền `/api/admin/*` |
-| Khách hàng | `khachhang@nmen.vn` | `Nmen@2026` | Có sẵn đơn hàng hoàn thành & Wishlist |
-| Khách hàng | `nam.nguyen@email.com` | `Nmen@2026` | Có đơn hàng chờ xác nhận (`pending`) |
-| Tài khoản bị khóa | `son.le@email.com` | `Nmen@2026` | Dùng để kiểm thử khóa tài khoản (`403`) |
+| Vai trò | Cổng đăng nhập | Email | Mật khẩu | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| Quản trị viên (Admin) | `/admin/login` | `admin@nmen.vn` | `Nmen@2026` | Toàn quyền `/api/admin/*` |
+| Khách hàng | `/login` | `khachhang@nmen.vn` | `Nmen@2026` | Có sẵn đơn hàng hoàn thành & Wishlist |
+| Khách hàng | `/login` | `nam.nguyen@email.com` | `Nmen@2026` | Có đơn hàng chờ xác nhận (`pending`) |
+| Tài khoản bị khóa | `/login` | `son.le@email.com` | `Nmen@2026` | Dùng để kiểm thử khóa tài khoản (`403`) |

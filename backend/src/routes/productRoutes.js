@@ -14,7 +14,7 @@ const {
   adminUpdateVariant,
   adminDeleteVariant,
 } = require('../controllers/productController');
-const { protect, verifyCsrf } = require('../middlewares/authMiddleware');
+const { protectAdmin, verifyCsrf } = require('../middlewares/authMiddleware');
 const { requireAdmin } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
@@ -28,14 +28,14 @@ router.post('/cart/validate', verifyCsrf, validateCart);
 router.get('/products/:slug', getProductBySlug);
 
 // Admin
-router.get('/admin/products', protect, requireAdmin, adminGetProducts);
-router.get('/admin/products/:id', protect, requireAdmin, adminGetProductById);
-router.post('/admin/products', protect, requireAdmin, verifyCsrf, adminCreateProduct);
-router.put('/admin/products/:id', protect, requireAdmin, verifyCsrf, adminUpdateProduct);
-router.delete('/admin/products/:id', protect, requireAdmin, verifyCsrf, adminDeleteProduct);
+router.get('/admin/products', protectAdmin, requireAdmin, adminGetProducts);
+router.get('/admin/products/:id', protectAdmin, requireAdmin, adminGetProductById);
+router.post('/admin/products', protectAdmin, requireAdmin, verifyCsrf, adminCreateProduct);
+router.put('/admin/products/:id', protectAdmin, requireAdmin, verifyCsrf, adminUpdateProduct);
+router.delete('/admin/products/:id', protectAdmin, requireAdmin, verifyCsrf, adminDeleteProduct);
 
-router.post('/admin/products/:id/variants', protect, requireAdmin, verifyCsrf, adminAddVariant);
-router.put('/admin/products/:id/variants/:variantId', protect, requireAdmin, verifyCsrf, adminUpdateVariant);
-router.delete('/admin/products/:id/variants/:variantId', protect, requireAdmin, verifyCsrf, adminDeleteVariant);
+router.post('/admin/products/:id/variants', protectAdmin, requireAdmin, verifyCsrf, adminAddVariant);
+router.put('/admin/products/:id/variants/:variantId', protectAdmin, requireAdmin, verifyCsrf, adminUpdateVariant);
+router.delete('/admin/products/:id/variants/:variantId', protectAdmin, requireAdmin, verifyCsrf, adminDeleteVariant);
 
 module.exports = router;

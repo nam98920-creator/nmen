@@ -2,7 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAdminAuth } from '@/contexts/AdminAuthContext';
+
+// Che bớt phần tên email để hạn chế lộ thông tin cá nhân trên giao diện
+function maskEmail(email) {
+  if (!email || typeof email !== 'string' || !email.includes('@')) return '';
+  const [local, domain] = email.split('@');
+  const visible = local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
 
 const ADMIN_MENU = [
   { href: '/admin', label: 'Tổng quan & Thống kê', icon: 'dashboard' },
@@ -13,7 +21,7 @@ const ADMIN_MENU = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { admin, logoutAdmin } = useAdminAuth();
 
   return (
     <aside className="w-full lg:w-64 shrink-0 bg-surface-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between">
@@ -59,14 +67,16 @@ export default function AdminSidebar() {
       <div className="hidden lg:flex p-5 border-t border-outline-variant items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-body-sm font-semibold text-primary truncate">
-            {(user && user.full_name) || 'Quản trị viên'}
+            {(admin && admin.full_name) || 'Quản trị viên'}
           </p>
-          <p className="text-[11px] text-outline truncate">{user && user.email}</p>
+          <p className="text-[11px] text-outline truncate">
+            {admin ? maskEmail(admin.email) : ''}
+          </p>
         </div>
         <button
           type="button"
-          onClick={logout}
-          title="Đăng xuất"
+          onClick={logoutAdmin}
+          title="Đăng xuất Quản trị"
           className="text-outline hover:text-error p-1.5 rounded-lg hover:bg-surface-container-highest"
         >
           <span className="material-symbols-outlined text-[20px]">logout</span>

@@ -15,7 +15,7 @@ const {
   adminGetContacts,
   adminReplyContact,
 } = require('../controllers/contentController');
-const { protect, optionalAuth, verifyCsrf } = require('../middlewares/authMiddleware');
+const { protectAdmin, optionalAuth, verifyCsrf } = require('../middlewares/authMiddleware');
 const { requireAdmin } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
@@ -27,17 +27,17 @@ router.get('/posts/:slug', getPostBySlug);
 router.post('/contacts', optionalAuth, verifyCsrf, createContact);
 
 // Admin CMS
-router.get('/admin/banners', protect, requireAdmin, adminGetBanners);
-router.post('/admin/banners', protect, requireAdmin, verifyCsrf, adminCreateBanner);
-router.put('/admin/banners/:id', protect, requireAdmin, verifyCsrf, adminUpdateBanner);
-router.delete('/admin/banners/:id', protect, requireAdmin, verifyCsrf, adminDeleteBanner);
+router.get('/admin/banners', protectAdmin, requireAdmin, adminGetBanners);
+router.post('/admin/banners', protectAdmin, requireAdmin, verifyCsrf, adminCreateBanner);
+router.put('/admin/banners/:id', protectAdmin, requireAdmin, verifyCsrf, adminUpdateBanner);
+router.delete('/admin/banners/:id', protectAdmin, requireAdmin, verifyCsrf, adminDeleteBanner);
 
-router.get('/admin/posts', protect, requireAdmin, adminGetPosts);
-router.post('/admin/posts', protect, requireAdmin, verifyCsrf, adminCreatePost);
-router.put('/admin/posts/:id', protect, requireAdmin, verifyCsrf, adminUpdatePost);
-router.delete('/admin/posts/:id', protect, requireAdmin, verifyCsrf, adminDeletePost);
+router.get('/admin/posts', protectAdmin, requireAdmin, adminGetPosts);
+router.post('/admin/posts', protectAdmin, requireAdmin, verifyCsrf, adminCreatePost);
+router.put('/admin/posts/:id', protectAdmin, requireAdmin, verifyCsrf, adminUpdatePost);
+router.delete('/admin/posts/:id', protectAdmin, requireAdmin, verifyCsrf, adminDeletePost);
 
-router.get('/admin/contacts', protect, requireAdmin, adminGetContacts);
-router.patch('/admin/contacts/:id', protect, requireAdmin, verifyCsrf, adminReplyContact);
+router.get('/admin/contacts', protectAdmin, requireAdmin, adminGetContacts);
+router.patch('/admin/contacts/:id', protectAdmin, requireAdmin, verifyCsrf, adminReplyContact);
 
 module.exports = router;

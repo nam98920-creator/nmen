@@ -3,7 +3,13 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { fetchApi, formatPrice, formatDateTime, ORDER_STATUS_INFO } from '@/services/api';
+import {
+  fetchApi,
+  formatPrice,
+  formatDateTime,
+  ORDER_STATUS_INFO,
+  PAYMENT_STATUS_INFO,
+} from '@/services/api';
 
 function OrderSuccessContent() {
   const searchParams = useSearchParams();
@@ -57,6 +63,14 @@ function OrderSuccessContent() {
     label: order.order_status,
     className: 'bg-surface-container',
   };
+  const paymentStatusInfo =
+    (payment && PAYMENT_STATUS_INFO[payment.status]) || null;
+  const shouldShowQr =
+    Boolean(vietqr) &&
+    payment &&
+    payment.payment_method === 'BANK_QR' &&
+    payment.status === 'unpaid' &&
+    order.order_status !== 'cancelled';
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
@@ -70,15 +84,22 @@ function OrderSuccessContent() {
           Cảm ơn quý khách đã mua sắm tại <strong>NMEN</strong>. Mã đơn hàng của bạn là{' '}
           <strong className="text-primary">{order.order_code}</strong>.
         </p>
-        <div className="pt-1">
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+          {paymentStatusInfo && (
+            <span
+              className={`inline-block px-3 py-1 rounded-full text-label-sm ${paymentStatusInfo.className}`}
+            >
+              {payment.payment_method} · {paymentStatusInfo.label}
+            </span>
+          )}
           <span className={`inline-block px-3 py-1 rounded-full text-label-sm ${statusInfo.className}`}>
             {statusInfo.label}
           </span>
         </div>
       </div>
 
-      {/* Khối VietQR nếu chọn chuyển khoản */}
-      {vietqr && (
+      {/* Khối VietQR nếu chọn chuyển khoản và chưa thanh toán */}
+      {shouldShowQr && (
         <div className="bg-surface-container-lowest border-2 border-secondary rounded-xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-5 flex flex-col items-center">
             <img
@@ -88,7 +109,7 @@ function OrderSuccessContent() {
             />
             <p className="text-body-sm text-outline mt-2 text-center">
               {vietqr.is_demo
-                ? 'Mã QR minh họa (chế độ Demo, không quét chuyển tiền thật)'
+                ? 'Mã QR minh họa'
                 : 'Quét bằng ứng dụng ngân hàng bất kỳ'}
             </p>
           </div>

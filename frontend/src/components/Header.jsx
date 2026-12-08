@@ -192,14 +192,6 @@ export default function Header() {
             <div className="hidden sm:flex items-center gap-3 pl-3 border-l border-surface-variant">
               {user ? (
                 <>
-                  {user.role === 'admin' && (
-                    <Link
-                      href="/admin"
-                      className="px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container text-label-sm uppercase tracking-wider hover:opacity-90"
-                    >
-                      Admin
-                    </Link>
-                  )}
                   <Link
                     href="/profile"
                     className="flex items-center gap-1.5 text-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors"
@@ -270,15 +262,6 @@ export default function Header() {
                     >
                       {user.full_name}
                     </Link>
-                    {user.role === 'admin' && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setMobileOpen(false)}
-                        className="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container text-label-sm uppercase"
-                      >
-                        Admin
-                      </Link>
-                    )}
                   </div>
                   <button
                     type="button"

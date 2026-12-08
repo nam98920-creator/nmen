@@ -23,7 +23,7 @@ function getJwtSecret() {
 }
 
 /**
- * Xác thực người dùng dựa trên JWT lưu trong HttpOnly Cookie.
+ * Xác thực người dùng Storefront dựa trên JWT lưu trong HttpOnly Cookie `nmen_token`.
  */
 async function protect(req, res, next) {
   try {
@@ -36,6 +36,13 @@ async function protect(req, res, next) {
     }
 
     const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+    if (decoded.scope === 'admin') {
+      return res.status(401).json({
+        success: false,
+        message: 'Phiên đăng nhập không hợp lệ cho trang khách hàng',
+      });
+    }
+
     const user = await User.findById(decoded.id);
 
     if (!user) {
@@ -63,7 +70,61 @@ async function protect(req, res, next) {
 }
 
 /**
- * Gắn thông tin người dùng nếu đã đăng nhập, ngược lại gán req.user = null.
+ * Xác thực Quản trị viên độc lập dựa trên HttpOnly Cookie `nmen_admin_token` (Path=/api/admin).
+ */
+async function protectAdmin(req, res, next) {
+  try {
+    const token = req.cookies && req.cookies.nmen_admin_token;
+    if (!token || typeof token !== 'string') {
+      return res.status(401).json({
+        success: false,
+        message: 'Vui lòng đăng nhập cổng Quản trị viên để tiếp tục',
+      });
+    }
+
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+    if (decoded.scope !== 'admin') {
+      return res.status(401).json({
+        success: false,
+        message: 'Phiên quản trị không hợp lệ',
+      });
+    }
+
+    const user = await User.findById(decoded.id);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Tài khoản quản trị không tồn tại hoặc phiên đã hết hạn',
+      });
+    }
+
+    if (user.status === 'locked') {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản quản trị đã bị khóa',
+      });
+    }
+
+    if (user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Bạn không có quyền truy cập chức năng quản trị',
+      });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: 'Phiên quản trị không hợp lệ hoặc đã hết hạn',
+    });
+  }
+}
+
+/**
+ * Gắn thông tin người dùng Storefront nếu đã đăng nhập, ngược lại gán req.user = null.
  */
 async function optionalAuth(req, res, next) {
   try {
@@ -74,6 +135,11 @@ async function optionalAuth(req, res, next) {
     }
 
     const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+    if (decoded.scope === 'admin') {
+      req.user = null;
+      return next();
+    }
+
     const user = await User.findById(decoded.id);
     req.user = user && user.status === 'active' ? user : null;
   } catch (error) {
@@ -131,6 +197,7 @@ function verifyCsrf(req, res, next) {
 module.exports = {
   getJwtSecret,
   protect,
+  protectAdmin,
   optionalAuth,
   verifyCsrf,
 };

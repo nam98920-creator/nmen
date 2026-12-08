@@ -82,14 +82,14 @@ export default function AdminProductsPage() {
     loadData();
   }, [loadData]);
 
-  // Upload ảnh lên Backend (/api/upload)
+  // Upload ảnh lên Backend (/api/admin/upload)
   async function handleUploadImage(file, onUploaded) {
     if (!file) return;
     setUploadingImg(true);
     try {
       const fd = new FormData();
       fd.append('image', file);
-      const res = await fetchApi('/api/upload', { method: 'POST', body: fd });
+      const res = await fetchApi('/api/admin/upload', { method: 'POST', body: fd });
       if (res.data && res.data.url) {
         onUploaded(res.data.url);
         showToast('Tải ảnh lên thành công!');

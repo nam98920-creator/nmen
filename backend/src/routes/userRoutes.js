@@ -10,7 +10,7 @@ const {
   adminUpdateUserStatus,
   adminUpdateUserRole,
 } = require('../controllers/userController');
-const { protect, verifyCsrf } = require('../middlewares/authMiddleware');
+const { protect, protectAdmin, verifyCsrf } = require('../middlewares/authMiddleware');
 const { requireAdmin } = require('../middlewares/roleMiddleware');
 
 const router = express.Router();
@@ -23,9 +23,9 @@ router.patch('/notifications/read-all', protect, verifyCsrf, markAllNotification
 router.patch('/notifications/:id/read', protect, verifyCsrf, markNotificationRead);
 
 // Quản trị người dùng
-router.get('/admin/users', protect, requireAdmin, adminGetUsers);
-router.post('/admin/users', protect, requireAdmin, verifyCsrf, adminCreateUser);
-router.patch('/admin/users/:id/status', protect, requireAdmin, verifyCsrf, adminUpdateUserStatus);
-router.patch('/admin/users/:id/role', protect, requireAdmin, verifyCsrf, adminUpdateUserRole);
+router.get('/admin/users', protectAdmin, requireAdmin, adminGetUsers);
+router.post('/admin/users', protectAdmin, requireAdmin, verifyCsrf, adminCreateUser);
+router.patch('/admin/users/:id/status', protectAdmin, requireAdmin, verifyCsrf, adminUpdateUserStatus);
+router.patch('/admin/users/:id/role', protectAdmin, requireAdmin, verifyCsrf, adminUpdateUserRole);
 
 module.exports = router;

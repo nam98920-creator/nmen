@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
 
 const authRoutes = require('./src/routes/authRoutes');
+const adminAuthRoutes = require('./src/routes/adminAuthRoutes');
 const userRoutes = require('./src/routes/userRoutes');
 const categoryRoutes = require('./src/routes/categoryRoutes');
 const productRoutes = require('./src/routes/productRoutes');
@@ -82,8 +83,9 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Gắn toàn bộ 10 cụm RESTful API + Upload
+// Gắn toàn bộ 10 cụm RESTful API + Auth Admin + Upload
 app.use('/api/auth', authRoutes);
+app.use('/api', adminAuthRoutes);
 app.use('/api', userRoutes);
 app.use('/api', categoryRoutes);
 app.use('/api', productRoutes);

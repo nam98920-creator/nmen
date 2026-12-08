@@ -6,6 +6,7 @@ const Product = require('../models/Product');
 const ProductVariant = require('../models/ProductVariant');
 const Voucher = require('../models/Voucher');
 const Notification = require('../models/Notification');
+const Review = require('../models/Review');
 const { evaluateVoucher } = require('./voucherController');
 
 const STATUS_TRANSITIONS = {
@@ -55,7 +56,12 @@ function buildDemoQrDataUri(content, amount) {
 }
 
 function buildVietQrInfo(order, payment) {
-  if (!payment || payment.payment_method !== 'BANK_QR') {
+  if (
+    !payment ||
+    payment.payment_method !== 'BANK_QR' ||
+    payment.status !== 'unpaid' ||
+    (order && order.order_status === 'cancelled')
+  ) {
     return null;
   }
 
@@ -425,18 +431,29 @@ async function getMyOrders(req, res, next) {
       .lean();
 
     const orderIds = orders.map((o) => o._id);
-    const [details, payments] = await Promise.all([
+    const [details, payments, reviews] = await Promise.all([
       OrderDetail.find({ order_id: { $in: orderIds } })
         .populate('product_id', 'slug thumbnail')
         .lean(),
       Payment.find({ order_id: { $in: orderIds } }).lean(),
+      Review.find({ user_id: req.user._id, order_id: { $in: orderIds } })
+        .select('order_id product_id')
+        .lean(),
     ]);
+
+    const reviewedKeys = new Set(
+      reviews.map((r) => `${String(r.order_id)}:${String(r.product_id)}`)
+    );
 
     const detailMap = {};
     for (const d of details) {
       const oid = String(d.order_id);
+      const pid = String((d.product_id && d.product_id._id) || d.product_id);
       if (!detailMap[oid]) detailMap[oid] = [];
-      detailMap[oid].push(d);
+      detailMap[oid].push({
+        ...d,
+        is_reviewed: reviewedKeys.has(`${oid}:${pid}`),
+      });
     }
 
     const paymentMap = {};

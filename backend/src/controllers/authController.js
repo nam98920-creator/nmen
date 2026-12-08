@@ -5,14 +5,17 @@ const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { getJwtSecret } = require('../middlewares/authMiddleware');
 
-const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 ngày
+const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 ngày (Storefront)
+const ADMIN_COOKIE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 giờ (Admin CMS)
 
-function getCookieOptions(httpOnly = true) {
+// TODO(security): Khi triển khai HTTPS ở production, nên dùng tiền tố `__Host-` cho cookie
+// phiên (kèm Secure=true, Path=/) hoặc `__Secure-` khi cần giới hạn Path=/api/admin.
+function getCookieOptions(httpOnly = true, cookiePath = '/') {
   return {
     httpOnly,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/',
+    path: cookiePath,
   };
 }
 
@@ -115,7 +118,7 @@ async function register(req, res, next) {
     });
 
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role },
+      { id: user._id.toString(), role: user.role, scope: 'store' },
       getJwtSecret(),
       { algorithm: 'HS256', expiresIn: '7d' }
     );
@@ -173,6 +176,13 @@ async function login(req, res, next) {
       });
     }
 
+    if (user.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản Quản trị viên vui lòng đăng nhập tại cổng Quản trị (/admin/login)',
+      });
+    }
+
     if (user.status === 'locked') {
       return res.status(403).json({
         success: false,
@@ -181,7 +191,7 @@ async function login(req, res, next) {
     }
 
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role },
+      { id: user._id.toString(), role: user.role, scope: 'store' },
       getJwtSecret(),
       { algorithm: 'HS256', expiresIn: '7d' }
     );
@@ -236,10 +246,111 @@ async function getMe(req, res, next) {
   }
 }
 
+/**
+ * POST /api/admin/auth/login
+ */
+async function adminLogin(req, res, next) {
+  try {
+    const { email, password } = req.body || {};
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Email và mật khẩu phải là chuỗi hợp lệ',
+      });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng nhập đầy đủ email và mật khẩu',
+      });
+    }
+
+    const user = await User.findOne({ email: cleanEmail }).select('+password_hash');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Email hoặc mật khẩu không chính xác!',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Email hoặc mật khẩu không chính xác!',
+      });
+    }
+
+    if (user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản này không có quyền Quản trị viên',
+      });
+    }
+
+    if (user.status === 'locked') {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản quản trị đã bị khóa',
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id.toString(), role: 'admin', scope: 'admin' },
+      getJwtSecret(),
+      { algorithm: 'HS256', expiresIn: '1d' }
+    );
+
+    res.cookie('nmen_admin_token', token, {
+      ...getCookieOptions(true, '/api/admin'),
+      maxAge: ADMIN_COOKIE_MAX_AGE,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Đăng nhập Quản trị viên thành công',
+      data: { user: formatUser(user) },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/admin/auth/logout
+ */
+function adminLogout(req, res) {
+  res.clearCookie('nmen_admin_token', getCookieOptions(true, '/api/admin'));
+  return res.json({
+    success: true,
+    message: 'Đăng xuất phiên Quản trị viên thành công',
+    data: null,
+  });
+}
+
+/**
+ * GET /api/admin/auth/me
+ */
+function adminGetMe(req, res) {
+  return res.json({
+    success: true,
+    message: 'Lấy thông tin Quản trị viên thành công',
+    data: {
+      user: formatUser(req.user),
+    },
+  });
+}
+
 module.exports = {
   getCsrfToken,
   register,
   login,
   logout,
   getMe,
+  adminLogin,
+  adminLogout,
+  adminGetMe,
 };
