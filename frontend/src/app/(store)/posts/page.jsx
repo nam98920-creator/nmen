@@ -1,3 +1,13 @@
+/**
+ * Tên file: app/(store)/posts/page.jsx
+ * Phân hệ: Trang Khách hàng / Tin tức, Cẩm nang phối đồ & Form Liên hệ
+ * Route URL: /posts
+ * Màn hình tương ứng trong báo cáo ĐATN: Màn hình Tin tức & Liên hệ CSKH
+ * Vai trò chính:
+ *   - Phần 1: Tải và hiển thị danh sách bài viết tin tức / cẩm nang phối đồ đã xuất bản (tối đa 12 bài).
+ *   - Phần 2: Form gửi yêu cầu liên hệ / tư vấn khách hàng (tự động điền sẵn Họ tên, Email, SĐT nếu người dùng đã đăng nhập).
+ * API & Context sử dụng: GET /api/posts?limit=12, POST /api/contacts, `useAuth`, `useToast`.
+ */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -10,7 +20,9 @@ export default function PostsAndContactPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
 
+  // Danh sách bài viết hiển thị
   const [posts, setPosts] = useState([]);
+  // Trạng thái đang tải bài viết
   const [loading, setLoading] = useState(true);
 
   // Form Liên hệ
@@ -19,8 +31,10 @@ export default function PostsAndContactPage() {
   const [phone, setPhone] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  // Trạng thái đang gửi yêu cầu liên hệ (khóa nút submit tránh gửi trùng)
   const [sending, setSending] = useState(false);
 
+  // Tự động điền thông tin cá nhân vào form liên hệ nếu khách hàng đã đăng nhập
   useEffect(() => {
     if (user) {
       setFullName((prev) => prev || user.full_name || '');
@@ -29,6 +43,7 @@ export default function PostsAndContactPage() {
     }
   }, [user]);
 
+  // Tải danh sách 12 bài viết mới nhất khi mở trang
   useEffect(() => {
     fetchApi('/api/posts?limit=12')
       .then((res) => setPosts(res.data || []))
@@ -36,6 +51,7 @@ export default function PostsAndContactPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  /** Xử lý gửi form liên hệ lên Backend (POST /api/contacts) và xóa nội dung chủ đề/tin nhắn sau khi thành công */
   async function handleContactSubmit(e) {
     e.preventDefault();
     setSending(true);
@@ -62,6 +78,7 @@ export default function PostsAndContactPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-16">
+      {/* === PHẦN 1: DANH SÁCH TIN TỨC & CẨM NANG PHỐI ĐỒ === */}
       {/* Phần 1: Tin tức & Cẩm nang phối đồ */}
       <section className="space-y-8">
         <div className="border-b border-surface-variant pb-5">
@@ -119,11 +136,13 @@ export default function PostsAndContactPage() {
         )}
       </section>
 
+      {/* === PHẦN 2: THÔNG TIN CSKH & FORM GỬI LIÊN HỆ === */}
       {/* Phần 2: Liên hệ & Hỗ trợ khách hàng */}
       <section
         id="contact"
         className="pt-10 border-t border-surface-variant grid grid-cols-1 lg:grid-cols-12 gap-10"
       >
+        {/* Cột thông tin liên hệ Showroom & Hotline */}
         <div className="lg:col-span-5 space-y-5">
           <span className="text-label-md uppercase tracking-widest text-secondary">
             Customer Care
@@ -151,6 +170,7 @@ export default function PostsAndContactPage() {
           </div>
         </div>
 
+        {/* Form gửi tin nhắn liên hệ */}
         <div className="lg:col-span-7">
           <form
             onSubmit={handleContactSubmit}

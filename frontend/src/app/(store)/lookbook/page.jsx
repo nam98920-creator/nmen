@@ -1,3 +1,13 @@
+/**
+ * Tên file: app/(store)/lookbook/page.jsx
+ * Phân hệ: Trang Khách hàng / Bộ sưu tập Lookbook
+ * Route URL: /lookbook
+ * Màn hình tương ứng trong báo cáo ĐATN: Màn hình Lookbook Bộ sưu tập Thu Đông
+ * Vai trò chính:
+ *   - Tải danh sách banner Lookbook (`position === 'lookbook'`) và 8 sản phẩm bán chạy đại diện cho bộ sưu tập.
+ *   - Hiển thị thư viện ảnh phối đồ (Shop The Look) kèm nút điều hướng nhanh sang sản phẩm tương ứng.
+ * API & Component sử dụng: GET /api/banners, GET /api/products?limit=8&sort=bestseller, `ProductCard`.
+ */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -6,10 +16,14 @@ import { fetchApi, FALLBACK_IMG } from '@/services/api';
 import ProductCard from '@/components/ProductCard';
 
 export default function LookbookPage() {
+  // Danh sách banner lấy từ API
   const [banners, setBanners] = useState([]);
+  // Danh sách sản phẩm tiêu biểu trong bộ sưu tập
   const [products, setProducts] = useState([]);
+  // Trạng thái loading dữ liệu
   const [loading, setLoading] = useState(true);
 
+  // Tải song song banner và danh sách sản phẩm bán chạy khi mở trang Lookbook
   useEffect(() => {
     async function loadLookbook() {
       try {
@@ -28,11 +42,13 @@ export default function LookbookPage() {
     loadLookbook();
   }, []);
 
+  // Lọc các banner gắn vị trí 'lookbook'; nếu chưa có thì dùng tối đa 3 banner đầu tiên
   const lookbookBanners = banners.filter((b) => b.position === 'lookbook');
   const displayBanners = lookbookBanners.length > 0 ? lookbookBanners : banners.slice(0, 3);
 
   return (
     <div>
+      {/* === PHẦN GIỚI THIỆU BỘ SƯU TẬP (EDITORIAL INTRO) === */}
       {/* Editorial Intro */}
       <section className="bg-primary-container text-surface py-16 px-4 sm:px-6 border-b border-tertiary-container">
         <div className="max-w-5xl mx-auto text-center space-y-4">
@@ -49,8 +65,10 @@ export default function LookbookPage() {
         </div>
       </section>
 
+      {/* === PHẦN THƯ VIỆN ẢNH LOOKBOOK & SẢN PHẨM TRONG BỘ SƯU TẬP === */}
       {/* Gallery Lookbook */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14 space-y-12">
+        {/* Lưới ảnh Lookbook */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {displayBanners.map((item, idx) => (
             <div
@@ -82,6 +100,7 @@ export default function LookbookPage() {
           ))}
         </div>
 
+        {/* === PHẦN DANH SÁCH SẢN PHẨM SHOP THE LOOK === */}
         {/* Sản phẩm trong Bộ sưu tập */}
         <div className="pt-8 border-t border-surface-variant">
           <div className="flex items-end justify-between mb-8">

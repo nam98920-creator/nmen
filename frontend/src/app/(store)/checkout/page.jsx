@@ -1,5 +1,19 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/checkout/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /checkout
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 07/14 — Đặt hàng & Thanh toán (COD / VietQR)
+ * API Back-end sử dụng:
+ *   - POST /api/vouchers/apply: Kiểm tra điều kiện (hạn dùng, đơn tối thiểu, lượt dùng) và tính số tiền giảm giá Voucher
+ *   - POST /api/orders: Tạo đơn hàng mới, trừ tồn kho biến thể SKU bằng $inc phía Back-end (đơn giá & giảm giá luôn tính lại từ MongoDB)
+ * Chức năng chính:
+ *   - Yêu cầu đăng nhập (nếu chưa đăng nhập tự chuyển về /login?redirect=/checkout) và tự điền thông tin người nhận từ hồ sơ User
+ *   - Chọn phương thức thanh toán (COD hoặc Chuyển khoản nhanh VietQR)
+ *   - Áp dụng / gỡ mã giảm giá Voucher và gửi đơn hàng, xóa giỏ hàng rồi điều hướng sang /order-success?id=...
+ */
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,19 +34,23 @@ export default function CheckoutPage() {
   const { items, subTotal, clearCart } = useCart();
   const { showToast } = useToast();
 
+  // State thông tin người nhận hàng & phương thức thanh toán
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('COD');
 
+  // State áp dụng mã giảm giá Voucher
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState(null);
   const [voucherError, setVoucherError] = useState('');
   const [applyingVoucher, setApplyingVoucher] = useState(false);
 
+  // Trạng thái đang gửi yêu cầu tạo đơn hàng
   const [submitting, setSubmitting] = useState(false);
 
+  // Bảo vệ route checkout: yêu cầu đăng nhập và điền sẵn thông tin nhận hàng mặc định từ tài khoản
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login?redirect=/checkout');
@@ -44,11 +62,13 @@ export default function CheckoutPage() {
     }
   }, [user, authLoading, router]);
 
+  // Tính phí vận chuyển, số tiền giảm và tổng thanh toán hiển thị trên giao diện
   const shippingFee =
     subTotal >= FREE_SHIPPING_THRESHOLD || subTotal === 0 ? 0 : DEFAULT_SHIPPING_FEE;
   const discountAmount = appliedVoucher ? appliedVoucher.discount_amount : 0;
   const finalAmount = Math.max(0, subTotal + shippingFee - discountAmount);
 
+  // Gọi API kiểm tra và áp dụng mã giảm giá Voucher cho giá trị tạm tính hiện tại
   async function handleApplyVoucher() {
     setVoucherError('');
     const code = voucherInput.trim().toUpperCase();
@@ -77,6 +97,7 @@ export default function CheckoutPage() {
     }
   }
 
+  // Gửi yêu cầu đặt hàng (chỉ truyền variant_id + quantity; đơn giá được Back-end lấy trực tiếp từ MongoDB)
   async function handlePlaceOrder(e) {
     e.preventDefault();
     if (items.length === 0) {
@@ -135,6 +156,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      {/* === TIÊU ĐỀ TRANG ĐẶT HÀNG & THANH TOÁN === */}
       <div className="border-b border-surface-variant pb-5 mb-8">
         <span className="text-label-md uppercase tracking-widest text-secondary">Checkout</span>
         <h1 className="text-headline-lg font-headline-lg text-primary mt-1">
@@ -143,8 +165,10 @@ export default function CheckoutPage() {
       </div>
 
       <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* === CỘT TRÁI: THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN === */}
         {/* Cột trái: Thông tin giao hàng & Thanh toán */}
         <div className="lg:col-span-7 space-y-6">
+          {/* === KHỐI 1: THÔNG TIN NGƯỜI NHẬN HÀNG === */}
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-4">
             <h2 className="text-title-lg text-primary border-b border-surface-variant pb-3">
               1. Thông Tin Người Nhận Hàng
@@ -206,6 +230,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* === KHỐI 2: CHỌN PHƯƠNG THỨC THANH TOÁN (COD / VIETQR) === */}
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-4">
             <h2 className="text-title-lg text-primary border-b border-surface-variant pb-3">
               2. Phương Thức Thanh Toán
@@ -265,6 +290,7 @@ export default function CheckoutPage() {
           </div>
         </div>
 
+        {/* === CỘT PHẢI: TÓM TẮT ĐƠN HÀNG, VOUCHER & XÁC NHẬN ĐẶT HÀNG === */}
         {/* Cột phải: Tóm tắt & Voucher */}
         <div className="lg:col-span-5">
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-5 sticky top-28">

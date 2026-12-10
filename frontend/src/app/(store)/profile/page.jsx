@@ -1,5 +1,22 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/profile/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /profile
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 09/14 — Tài khoản Cá nhân, Theo dõi Đơn hàng & Đánh giá
+ * API Back-end sử dụng:
+ *   - GET /api/orders/my: Lấy danh sách đơn hàng của khách hàng đang đăng nhập (có lọc theo trạng thái)
+ *   - PATCH /api/orders/:id/cancel: Hủy đơn hàng ở trạng thái pending kèm lý do hủy và hoàn tồn kho SKU
+ *   - POST /api/reviews: Gửi đánh giá sản phẩm (1-5 sao + nhận xét) cho đơn hàng đã hoàn thành (completed)
+ *   - PUT /api/profile & PATCH /api/profile/password: Cập nhật hồ sơ cá nhân & đổi mật khẩu
+ *   - GET /api/notifications & PATCH /api/notifications/read-all: Xem thông báo trạng thái đơn và đánh dấu đã đọc
+ * Chức năng chính:
+ *   - Theo dõi đơn hàng theo 6 tab trạng thái, xem chi tiết/QR, hủy đơn pending qua Modal
+ *   - Đánh giá từng sản phẩm chưa đánh giá trong đơn hoàn thành qua Modal
+ *   - Quản lý thông tin cá nhân, đổi mật khẩu, xem thông báo và đăng xuất
+ */
+
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +31,7 @@ import {
   PAYMENT_STATUS_INFO,
 } from '@/services/api';
 
+// Danh sách tab lọc trạng thái đơn hàng của khách hàng
 const ORDER_TABS = [
   { key: 'all', label: 'Tất cả' },
   { key: 'pending', label: 'Chờ xác nhận' },
@@ -28,9 +46,11 @@ export default function ProfilePage() {
   const { user, loading: authLoading, setUser, logout } = useAuth();
   const { showToast } = useToast();
 
+  // State chuyển tab sidebar (orders | profile | notifications) và lọc trạng thái đơn
   const [activeTab, setActiveTab] = useState('orders');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  // State danh sách đơn hàng và danh sách thông báo
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [notifications, setNotifications] = useState([]);
@@ -57,6 +77,7 @@ export default function ProfilePage() {
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // Bảo vệ route /profile: chưa đăng nhập thì chuyển về /login?redirect=/profile; đồng bộ form hồ sơ khi có user
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login?redirect=/profile');
@@ -68,6 +89,7 @@ export default function ProfilePage() {
     }
   }, [user, authLoading, router]);
 
+  // Tải danh sách đơn hàng của tài khoản hiện tại theo bộ lọc trạng thái
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true);
     try {
@@ -81,6 +103,7 @@ export default function ProfilePage() {
     }
   }, [statusFilter]);
 
+  // Tải danh sách thông báo cá nhân (cập nhật trạng thái đơn hàng, hủy đơn...)
   const loadNotifications = useCallback(async () => {
     try {
       const res = await fetchApi('/api/notifications');
@@ -91,6 +114,7 @@ export default function ProfilePage() {
     }
   }, []);
 
+  // Tự động tải đơn hàng và thông báo khi đã xác thực người dùng
   useEffect(() => {
     if (user) {
       loadOrders();
@@ -98,6 +122,7 @@ export default function ProfilePage() {
     }
   }, [user, loadOrders, loadNotifications]);
 
+  // Cập nhật họ tên, SĐT, địa chỉ mặc định của khách hàng
   async function handleUpdateProfile(e) {
     e.preventDefault();
     setSavingProfile(true);
@@ -115,6 +140,7 @@ export default function ProfilePage() {
     }
   }
 
+  // Đổi mật khẩu (kiểm tra tối thiểu 8 ký tự và khớp xác nhận trước khi gửi API)
   async function handleChangePassword(e) {
     e.preventDefault();
     if (newPassword.length < 8) {
@@ -142,6 +168,7 @@ export default function ProfilePage() {
     }
   }
 
+  // Xác nhận hủy đơn hàng đang pending và tải lại đơn hàng + thông báo (Back-end sẽ hoàn lại tồn kho SKU)
   async function handleConfirmCancel(e) {
     e.preventDefault();
     if (!cancelModalOrder) return;
@@ -163,18 +190,21 @@ export default function ProfilePage() {
     }
   }
 
+  // Mở Modal đánh giá sản phẩm cho đơn hàng đã hoàn thành
   function openReviewModal(target) {
     setReviewRating(5);
     setReviewComment('');
     setReviewTarget(target);
   }
 
+  // Đóng và reset form Modal đánh giá
   function closeReviewModal() {
     setReviewTarget(null);
     setReviewRating(5);
     setReviewComment('');
   }
 
+  // Gửi đánh giá sản phẩm (1-5 sao + nhận xét) lên Back-end
   async function handleSubmitReview(e) {
     e.preventDefault();
     if (!reviewTarget) return;
@@ -199,6 +229,7 @@ export default function ProfilePage() {
     }
   }
 
+  // Đánh dấu toàn bộ thông báo của khách hàng là đã đọc
   async function handleReadAllNotifications() {
     try {
       await fetchApi('/api/notifications/read-all', { method: 'PATCH' });
@@ -218,6 +249,7 @@ export default function ProfilePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* === SIDEBAR ĐIỀU HƯỚNG TÀI KHOẢN CÁ NHÂN === */}
         {/* Sidebar Cá nhân */}
         <aside className="lg:col-span-3">
           <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-5">
@@ -298,8 +330,10 @@ export default function ProfilePage() {
           </div>
         </aside>
 
+        {/* === NỘI DUNG CHÍNH THEO TAB ĐANG CHỌN === */}
         {/* Nội dung chính */}
         <div className="lg:col-span-9">
+          {/* === TAB 1: THEO DÕI ĐƠN HÀNG & HỦY ĐƠN / ĐÁNH GIÁ === */}
           {/* TAB 1: ĐƠN HÀNG */}
           {activeTab === 'orders' && (
             <div className="space-y-5">
@@ -451,6 +485,7 @@ export default function ProfilePage() {
             </div>
           )}
 
+          {/* === TAB 2: CẬP NHẬT HỒ SƠ & ĐỔI MẬT KHẨU === */}
           {/* TAB 2: HỒ SƠ & ĐỔI MẬT KHẨU */}
           {activeTab === 'profile' && (
             <div className="space-y-6">
@@ -561,6 +596,7 @@ export default function ProfilePage() {
             </div>
           )}
 
+          {/* === TAB 3: DANH SÁCH THÔNG BÁO === */}
           {/* TAB 3: THÔNG BÁO */}
           {activeTab === 'notifications' && (
             <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
@@ -606,6 +642,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      {/* === MODAL HỦY ĐƠN HÀNG (KÈM LÝ DO HỦY) === */}
       {/* Modal Hủy đơn hàng */}
       <Modal
         open={Boolean(cancelModalOrder)}
@@ -648,6 +685,7 @@ export default function ProfilePage() {
         </form>
       </Modal>
 
+      {/* === MODAL ĐÁNH GIÁ SẢN PHẨM (SAO & NHẬN XÉT) === */}
       {/* Modal Đánh giá sản phẩm */}
       <Modal
         open={Boolean(reviewTarget)}

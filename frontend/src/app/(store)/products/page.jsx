@@ -1,10 +1,24 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/products/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /products
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 02/14 — Danh mục Sản phẩm & Bộ lọc đa tiêu chí
+ * API Back-end sử dụng:
+ *   - GET /api/products/filters: Lấy danh sách danh mục, kích cỡ (size) và màu sắc đang kinh doanh
+ *   - GET /api/products: Lấy danh sách sản phẩm có lọc theo category, search, size, color, minPrice, maxPrice, sort và phân trang (page, limit=9)
+ * Chức năng chính:
+ *   - Hiển thị lưới sản phẩm (ProductCard) kèm tìm kiếm theo từ khóa/chất liệu và sắp xếp (mới nhất, bán chạy, giá tăng/giảm)
+ *   - Lọc đa tiêu chí theo Danh mục, Kích cỡ, Màu sắc, Khoảng giá và đặt lại toàn bộ bộ lọc
+ */
+
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { fetchApi } from '@/services/api';
 import ProductCard from '@/components/ProductCard';
 
+// Cấu hình các mốc khoảng giá lọc nhanh trên Sidebar
 const PRICE_RANGES = [
   { label: 'Tất cả mức giá', min: '', max: '' },
   { label: 'Dưới 500.000₫', min: '', max: '500000' },
@@ -13,15 +27,18 @@ const PRICE_RANGES = [
   { label: 'Trên 2.000.000₫', min: '2000000', max: '' },
 ];
 
+// Component nội dung chính sử dụng useSearchParams (được bọc trong Suspense ở ProductsPage)
 function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  // State dữ liệu bộ lọc, danh sách sản phẩm, phân trang và trạng thái tải
   const [filters, setFilters] = useState({ categories: [], sizes: [], colors: [] });
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
 
+  // Nhóm state lưu các tiêu chí lọc hiện tại (khởi tạo từ query string trên URL)
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [size, setSize] = useState(searchParams.get('size') || '');
@@ -39,12 +56,14 @@ function ProductsContent() {
     setPage(Number(searchParams.get('page')) || 1);
   }, [searchParams]);
 
+  // Tải danh sách giá trị bộ lọc (danh mục, size, màu) một lần khi mount trang
   useEffect(() => {
     fetchApi('/api/products/filters')
       .then((res) => setFilters(res.data || { categories: [], sizes: [], colors: [] }))
       .catch(() => {});
   }, []);
 
+  // Gọi API lấy danh sách sản phẩm mỗi khi tiêu chí lọc, sắp xếp hoặc số trang thay đổi
   useEffect(() => {
     async function loadProducts() {
       setLoading(true);
@@ -72,6 +91,7 @@ function ProductsContent() {
     loadProducts();
   }, [category, search, size, color, minPrice, maxPrice, sort, page]);
 
+  // Đặt lại toàn bộ bộ lọc về mặc định và xóa query params trên URL
   function resetAllFilters() {
     setCategory('');
     setSearch('');
@@ -86,6 +106,7 @@ function ProductsContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      {/* === HEADER BANNER, TÌM KIẾM & SẮP XẾP === */}
       {/* Header Banner */}
       <div className="border-b border-surface-variant pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -134,6 +155,7 @@ function ProductsContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* === SIDEBAR BỘ LỌC ĐA TIÊU CHÍ === */}
         {/* Sidebar Bộ Lọc */}
         <aside className="lg:col-span-3 space-y-6">
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-5 space-y-6">
@@ -283,6 +305,7 @@ function ProductsContent() {
           </div>
         </aside>
 
+        {/* === LƯỚI SẢN PHẨM & PHÂN TRANG === */}
         {/* Lưới Sản Phẩm */}
         <div className="lg:col-span-9">
           {loading ? (
@@ -359,6 +382,7 @@ function ProductsContent() {
   );
 }
 
+// Export trang chính bọc Suspense để tương thích useSearchParams trong Next.js App Router
 export default function ProductsPage() {
   return (
     <Suspense

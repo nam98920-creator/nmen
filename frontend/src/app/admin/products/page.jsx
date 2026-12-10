@@ -1,10 +1,29 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/admin/products/page.jsx
+ * Phân hệ: Phân hệ Quản trị Admin
+ * Route URL: /admin/products
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 12/14 — Admin: Quản lý Danh mục, Sản phẩm & Biến thể SKU
+ * API Back-end sử dụng:
+ *   - GET /api/admin/products & GET /api/admin/products/:id: Lấy danh sách và chi tiết sản phẩm kèm biến thể SKU
+ *   - POST / PUT / DELETE /api/admin/products(/:id): Thêm, sửa, xóa sản phẩm
+ *   - POST / PUT / DELETE /api/admin/products/:id/variants(/:variantId): Thêm, sửa, xóa biến thể SKU (màu, size, giá, tồn kho)
+ *   - GET / POST / PUT / DELETE /api/admin/categories(/:id): Quản lý danh mục cha-con
+ *   - POST /api/admin/upload: Tải ảnh sản phẩm lên máy chủ Back-end (FormData)
+ * Chức năng chính:
+ *   - Chuyển đổi 2 tab Quản lý Sản phẩm & SKU và Quản lý Danh mục, tìm kiếm sản phẩm theo tên
+ *   - Thêm/sửa/xóa sản phẩm (có upload ảnh thumbnail) qua Modal
+ *   - Quản lý danh sách biến thể SKU của từng sản phẩm (thêm/sửa/xóa SKU, cập nhật tồn kho & mã màu) qua Modal
+ *   - Thêm/sửa/xóa danh mục 2 cấp (danh mục cha - con) qua Modal
+ */
+
 import { useEffect, useState, useCallback } from 'react';
 import { fetchApi, formatPrice, FALLBACK_IMG } from '@/services/api';
 import { useToast } from '@/contexts/ToastContext';
 import Modal from '@/components/Modal';
 
+// Giá trị khởi tạo mặc định cho form Sản phẩm
 const EMPTY_PRODUCT = {
   name: '',
   category_id: '',
@@ -16,6 +35,7 @@ const EMPTY_PRODUCT = {
   status: 'active',
 };
 
+// Giá trị khởi tạo mặc định cho form Biến thể SKU
 const EMPTY_VARIANT = {
   sku: '',
   size: 'L',
@@ -27,6 +47,7 @@ const EMPTY_VARIANT = {
   status: 'active',
 };
 
+// Giá trị khởi tạo mặc định cho form Danh mục
 const EMPTY_CATEGORY = {
   name: '',
   parent_id: '',
@@ -38,6 +59,7 @@ const EMPTY_CATEGORY = {
 
 export default function AdminProductsPage() {
   const { showToast } = useToast();
+  // State chuyển tab (products | categories), danh sách dữ liệu, tìm kiếm và trạng thái tải
   const [tab, setTab] = useState('products');
 
   const [products, setProducts] = useState([]);
@@ -61,6 +83,7 @@ export default function AdminProductsPage() {
   const [editingCatId, setEditingCatId] = useState(null);
   const [catForm, setCatForm] = useState(EMPTY_CATEGORY);
 
+  // Tải song song danh sách sản phẩm (theo từ khóa tìm kiếm) và danh sách danh mục
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -102,6 +125,7 @@ export default function AdminProductsPage() {
   }
 
   // --- CRUD SẢN PHẨM ---
+  // Mở Modal thêm mới sản phẩm và gán sẵn danh mục đầu tiên
   function openCreateProduct() {
     setEditingProductId(null);
     setProductForm({
@@ -111,6 +135,7 @@ export default function AdminProductsPage() {
     setProductModalOpen(true);
   }
 
+  // Mở Modal chỉnh sửa sản phẩm và nạp dữ liệu hiện tại vào form
   function openEditProduct(p) {
     setEditingProductId(p._id);
     setProductForm({
@@ -126,6 +151,7 @@ export default function AdminProductsPage() {
     setProductModalOpen(true);
   }
 
+  // Lưu thông tin sản phẩm (POST tạo mới hoặc PUT cập nhật)
   async function handleSaveProduct(e) {
     e.preventDefault();
     try {
@@ -153,6 +179,7 @@ export default function AdminProductsPage() {
     }
   }
 
+  // Xóa sản phẩm theo ID và tải lại danh sách
   async function handleDeleteProduct(id) {
     try {
       await fetchApi(`/api/admin/products/${id}`, { method: 'DELETE' });
@@ -164,6 +191,7 @@ export default function AdminProductsPage() {
   }
 
   // --- CRUD BIẾN THỂ SKU ---
+  // Mở Modal quản lý biến thể SKU cho sản phẩm được chọn
   async function openSkuModal(p) {
     setSkuProduct(p);
     setEditingVariantId(null);
@@ -173,6 +201,7 @@ export default function AdminProductsPage() {
     });
   }
 
+  // Tải lại chi tiết sản phẩm trong Modal SKU và đồng bộ lại bảng sản phẩm (cập nhật tổng tồn kho)
   async function refreshSkuProduct(productId) {
     const res = await fetchApi(`/api/admin/products/${productId}`);
     if (res.data) {
@@ -181,6 +210,7 @@ export default function AdminProductsPage() {
     loadData();
   }
 
+  // Lưu biến thể SKU (thêm mới hoặc cập nhật tồn kho/giá/màu/size)
   async function handleSaveVariant(e) {
     e.preventDefault();
     if (!skuProduct) return;
@@ -220,6 +250,7 @@ export default function AdminProductsPage() {
     }
   }
 
+  // Xóa một biến thể SKU khỏi sản phẩm
   async function handleDeleteVariant(variantId) {
     if (!skuProduct) return;
     try {
@@ -234,12 +265,14 @@ export default function AdminProductsPage() {
   }
 
   // --- CRUD DANH MỤC ---
+  // Mở Modal thêm danh mục mới
   function openCreateCat() {
     setEditingCatId(null);
     setCatForm(EMPTY_CATEGORY);
     setCatModalOpen(true);
   }
 
+  // Mở Modal chỉnh sửa danh mục hiện có
   function openEditCat(c) {
     setEditingCatId(c._id);
     setCatForm({
@@ -253,6 +286,7 @@ export default function AdminProductsPage() {
     setCatModalOpen(true);
   }
 
+  // Lưu danh mục (POST tạo mới hoặc PUT cập nhật)
   async function handleSaveCategory(e) {
     e.preventDefault();
     try {
@@ -278,6 +312,7 @@ export default function AdminProductsPage() {
     }
   }
 
+  // Xóa danh mục theo ID
   async function handleDeleteCategory(id) {
     try {
       await fetchApi(`/api/admin/categories/${id}`, { method: 'DELETE' });
@@ -290,6 +325,7 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
+      {/* === HEADER QUẢN LÝ DANH MỤC, SẢN PHẨM & SKU === */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface-variant pb-4">
         <div>
           <span className="text-label-md uppercase tracking-widest text-secondary">Catalog CMS</span>
@@ -318,6 +354,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
+      {/* === THANH CHUYỂN TAB & Ô TÌM KIẾM === */}
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex gap-2">
@@ -356,6 +393,7 @@ export default function AdminProductsPage() {
         )}
       </div>
 
+      {/* === BẢNG DANH SÁCH SẢN PHẨM & TỔNG TỒN KHO SKU === */}
       {/* Bảng Sản phẩm */}
       {tab === 'products' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
@@ -452,6 +490,7 @@ export default function AdminProductsPage() {
         </div>
       )}
 
+      {/* === BẢNG DANH SÁCH DANH MỤC CHA - CON === */}
       {/* Bảng Danh mục */}
       {tab === 'categories' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
@@ -507,6 +546,7 @@ export default function AdminProductsPage() {
         </div>
       )}
 
+      {/* === MODAL THÊM / SỬA SẢN PHẨM (CÓ UPLOAD ẢNH) === */}
       {/* Modal Thêm / Sửa Sản phẩm */}
       <Modal
         open={productModalOpen}
@@ -646,6 +686,7 @@ export default function AdminProductsPage() {
         </form>
       </Modal>
 
+      {/* === MODAL QUẢN LÝ BIẾN THỂ SKU THEO SẢN PHẨM === */}
       {/* Modal Quản lý Biến thể SKU */}
       <Modal
         open={Boolean(skuProduct)}
@@ -794,6 +835,7 @@ export default function AdminProductsPage() {
         )}
       </Modal>
 
+      {/* === MODAL THÊM / SỬA DANH MỤC === */}
       {/* Modal Thêm / Sửa Danh mục */}
       <Modal
         open={catModalOpen}

@@ -1,3 +1,13 @@
+/**
+ * Tên file: app/(store)/posts/[slug]/page.jsx
+ * Phân hệ: Trang Khách hàng / Chi tiết bài viết cẩm nang
+ * Route URL: /posts/[slug]
+ * Màn hình tương ứng trong báo cáo ĐATN: Màn hình Chi tiết Bài viết (Editorial Post Detail)
+ * Vai trò chính:
+ *   - Đọc tham số `slug` từ URL và gọi API lấy chi tiết bài viết (đồng thời tăng lượt xem ở Backend).
+ *   - Hiển thị tiêu đề, ngày đăng, lượt xem, tác giả, ảnh bìa, tóm tắt (`summary`) và nội dung tách theo đoạn văn (`\n`).
+ * API sử dụng: GET /api/posts/:slug.
+ */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -6,10 +16,14 @@ import { useParams } from 'next/navigation';
 import { fetchApi, formatDate, FALLBACK_IMG } from '@/services/api';
 
 export default function PostDetailPage() {
+  // Lấy slug bài viết từ dynamic route parameter
   const { slug } = useParams();
+  // Dữ liệu chi tiết bài viết (null nếu chưa tải hoặc không tìm thấy)
   const [post, setPost] = useState(null);
+  // Trạng thái đang tải bài viết
   const [loading, setLoading] = useState(true);
 
+  // Gọi API lấy chi tiết bài viết mỗi khi `slug` thay đổi
   useEffect(() => {
     if (!slug) return;
     fetchApi(`/api/posts/${slug}`)
@@ -22,6 +36,7 @@ export default function PostDetailPage() {
     return <div className="py-16 text-center text-outline">Đang tải bài viết...</div>;
   }
 
+  // Giao diện thông báo nếu bài viết không tồn tại hoặc đã bị ẩn
   if (!post) {
     return (
       <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
@@ -36,6 +51,7 @@ export default function PostDetailPage() {
     );
   }
 
+  // Tách nội dung bài viết theo ký tự xuống dòng thành các đoạn văn để render an toàn (không dùng dangerouslySetInnerHTML)
   const paragraphs = String(post.content || '')
     .split('\n')
     .map((line) => line.trim())
@@ -43,6 +59,7 @@ export default function PostDetailPage() {
 
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      {/* === PHẦN TIÊU ĐỀ & THÔNG TIN BÀI VIẾT === */}
       <div className="space-y-4">
         <Link href="/posts" className="text-body-sm text-secondary hover:underline">
           ← Quay lại Tin tức &amp; Cẩm nang phối đồ
@@ -63,6 +80,7 @@ export default function PostDetailPage() {
         </div>
       </div>
 
+      {/* === PHẦN ẢNH BÌA & TÓM TẮT BÀI VIẾT === */}
       {post.thumbnail && (
         <div className="aspect-[16/9] rounded-xl overflow-hidden border border-surface-variant bg-surface-container">
           <img
@@ -79,6 +97,7 @@ export default function PostDetailPage() {
         </p>
       )}
 
+      {/* === PHẦN NỘI DUNG CHI TIẾT BÀI VIẾT === */}
       <div className="space-y-4 text-body-lg text-on-surface-variant leading-relaxed">
         {paragraphs.map((para, idx) => (
           <p key={idx}>{para}</p>

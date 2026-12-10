@@ -1,14 +1,30 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/admin/page.jsx
+ * Phân hệ: Phân hệ Quản trị Admin
+ * Route URL: /admin
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 11/14 — Admin: Tổng quan Thống kê Doanh thu
+ * API Back-end sử dụng:
+ *   - GET /api/admin/statistics?year=...: Tổng hợp KPI, doanh thu 12 tháng, tỷ lệ trạng thái đơn, Top 5 bán chạy, biến thể sắp hết hàng và đơn chờ duyệt mới nhất
+ * Chức năng chính:
+ *   - Chọn năm báo cáo (2024–2027) để cập nhật số liệu thống kê
+ *   - Hiển thị 4 thẻ KPI tổng quan (Doanh thu, Đơn hàng, Khách hàng, Sản phẩm/Tồn kho)
+ *   - Vẽ biểu đồ cột doanh thu 12 tháng, thanh tiến độ tỷ lệ trạng thái đơn hàng
+ *   - Hiển thị bảng Top 5 sản phẩm bán chạy, cảnh báo biến thể SKU sắp hết (stock <= 5) và đơn hàng chờ xác nhận
+ */
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchApi, formatPrice, formatDateTime, ORDER_STATUS_INFO } from '@/services/api';
 
 export default function AdminDashboardPage() {
+  // State năm báo cáo đang chọn, dữ liệu thống kê tổng hợp và trạng thái tải
   const [year, setYear] = useState(new Date().getFullYear());
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Tải lại báo cáo thống kê từ Back-end mỗi khi thay đổi năm báo cáo
   useEffect(() => {
     async function loadStats() {
       setLoading(true);
@@ -41,10 +57,12 @@ export default function AdminDashboardPage() {
     recent_pending_orders = [],
   } = stats;
 
+  // Tính giá trị doanh thu tháng lớn nhất để chuẩn hóa chiều cao (%) các cột biểu đồ
   const maxMonthlyRevenue = Math.max(1, ...monthly_revenue.map((m) => m.revenue || 0));
 
   return (
     <div className="space-y-8">
+      {/* === HEADER DASHBOARD & BỘ CHỌN NĂM BÁO CÁO === */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface-variant pb-4">
         <div>
           <span className="text-label-md uppercase tracking-widest text-secondary">
@@ -70,6 +88,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* === 4 THẺ CHỈ SỐ KPI TỔNG QUAN === */}
       {/* 4 Thẻ KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-1">
@@ -105,6 +124,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* === BIỂU ĐỒ DOANH THU 12 THÁNG & TỶ LỆ TRẠNG THÁI ĐƠN HÀNG === */}
       {/* Biểu đồ doanh thu 12 tháng & Trạng thái đơn hàng */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-8 bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-5">
@@ -152,6 +172,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* === TOP 5 SẢN PHẨM BÁN CHẠY & CẢNH BÁO TỒN KHO THẤP === */}
       {/* Top 5 sản phẩm bán chạy & Cảnh báo tồn kho thấp */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
@@ -214,6 +235,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* === BẢNG ĐƠN HÀNG CHỜ XÁC NHẬN MỚI NHẤT === */}
       {/* Đơn hàng chờ xác nhận mới nhất */}
       <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">

@@ -1,5 +1,18 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/order-success/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /order-success?id=[orderId]
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 08/14 — Đặt hàng Thành công & Quét mã VietQR
+ * API Back-end sử dụng:
+ *   - GET /api/orders/:id: Lấy thông tin đơn hàng vừa tạo (Order, Order_Details, Payment và dữ liệu VietQR nếu thanh toán BANK_QR)
+ * Chức năng chính:
+ *   - Xác nhận đặt hàng thành công kèm mã đơn hàng, trạng thái đơn và trạng thái thanh toán
+ *   - Hiển thị mã QR thanh toán VietQR tự điền số tiền & nội dung chuyển khoản khi chọn BANK_QR và đơn chưa thanh toán/chưa hủy
+ *   - Hiển thị chi tiết sản phẩm đã đặt, địa chỉ nhận hàng và liên kết theo dõi đơn tại /profile
+ */
+
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -15,10 +28,12 @@ function OrderSuccessContent() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get('id');
 
+  // State dữ liệu chi tiết đơn hàng trả về từ Back-end, trạng thái tải và thông báo lỗi
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
+  // Tải thông tin đơn hàng vừa đặt (hoặc đơn hàng mở từ /profile) theo tham số ?id=
   useEffect(() => {
     async function loadOrder() {
       if (!orderId) {
@@ -65,6 +80,7 @@ function OrderSuccessContent() {
   };
   const paymentStatusInfo =
     (payment && PAYMENT_STATUS_INFO[payment.status]) || null;
+  // Điều kiện hiển thị khối mã QR: chọn BANK_QR, chưa thanh toán và đơn chưa bị hủy
   const shouldShowQr =
     Boolean(vietqr) &&
     payment &&
@@ -74,6 +90,7 @@ function OrderSuccessContent() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      {/* === HEADER XÁC NHẬN ĐẶT HÀNG THÀNH CÔNG === */}
       {/* Header Xác nhận */}
       <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-8 text-center space-y-3">
         <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -98,6 +115,7 @@ function OrderSuccessContent() {
         </div>
       </div>
 
+      {/* === KHỐI MÃ THANH TOÁN VIETQR === */}
       {/* Khối VietQR nếu chọn chuyển khoản và chưa thanh toán */}
       {shouldShowQr && (
         <div className="bg-surface-container-lowest border-2 border-secondary rounded-xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
@@ -150,6 +168,7 @@ function OrderSuccessContent() {
         </div>
       )}
 
+      {/* === CHI TIẾT ĐƠN HÀNG & TỔNG THANH TOÁN === */}
       {/* Chi tiết đơn hàng */}
       <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-surface-variant text-body-sm">
@@ -213,6 +232,7 @@ function OrderSuccessContent() {
         </div>
       </div>
 
+      {/* === CÁC NÚT ĐIỀU HƯỚNG TIẾP THEO === */}
       <div className="flex flex-wrap items-center justify-center gap-4">
         <Link
           href="/profile"
@@ -231,6 +251,7 @@ function OrderSuccessContent() {
   );
 }
 
+// Export trang chính bọc Suspense để sử dụng useSearchParams
 export default function OrderSuccessPage() {
   return (
     <Suspense fallback={<div className="py-16 text-center text-outline">Đang tải...</div>}>

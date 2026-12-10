@@ -1,5 +1,18 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/admin/login/page.jsx
+ * Phân hệ: Phân hệ Quản trị Admin (Cổng Đăng nhập)
+ * Route URL: /admin/login
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Cổng xác thực riêng cho Quản trị viên (truy cập 4 màn hình Admin 11/14 → 14/14)
+ * API Back-end sử dụng (qua AdminAuthContext):
+ *   - POST /api/admin/auth/login: Xác thực tài khoản role='admin' và cấp Cookie nmen_admin_token (Path=/api/admin)
+ * Chức năng chính:
+ *   - Cung cấp form đăng nhập dành riêng cho Quản trị viên (tách biệt với trang /login của Khách hàng)
+ *   - Lọc tham số ?redirect= bằng getSafeAdminRedirect() để ngăn chặn Open Redirect và vòng lặp quay lại /admin/login
+ *   - Nếu đã đăng nhập Admin trước đó thì tự động chuyển hướng vào Dashboard (/admin hoặc đường dẫn nội bộ hợp lệ)
+ */
+
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -30,17 +43,20 @@ function AdminLoginContent() {
   const { admin, loading, loginAdmin } = useAdminAuth();
   const { showToast } = useToast();
 
+  // State thông tin đăng nhập quản trị, trạng thái gửi form và thông báo lỗi
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Tự động chuyển hướng vào trang quản trị nếu phiên admin đã tồn tại
   useEffect(() => {
     if (!loading && admin) {
       router.replace(redirectTo);
     }
   }, [admin, loading, redirectTo, router]);
 
+  // Xử lý submit form đăng nhập Quản trị viên
   async function handleSubmit(e) {
     e.preventDefault();
     setErrorMsg('');
@@ -59,6 +75,7 @@ function AdminLoginContent() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface px-4 py-12">
       <div className="max-w-md w-full bg-surface-container-lowest border border-surface-variant rounded-xl shadow-sm overflow-hidden">
+        {/* === HEADER CỔNG ĐĂNG NHẬP ADMIN === */}
         <div className="bg-primary-container text-surface px-8 py-7 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-label-sm uppercase tracking-[0.22em] text-secondary-fixed">
@@ -74,6 +91,7 @@ function AdminLoginContent() {
           </p>
         </div>
 
+        {/* === FORM ĐĂNG NHẬP QUẢN TRỊ VIÊN === */}
         <div className="p-8 space-y-5">
           {errorMsg && (
             <div className="p-3.5 rounded-lg bg-error-container text-on-error-container text-body-sm">
@@ -134,6 +152,7 @@ function AdminLoginContent() {
   );
 }
 
+// Export trang chính bọc Suspense để sử dụng useSearchParams an toàn
 export default function AdminLoginPage() {
   return (
     <Suspense

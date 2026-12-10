@@ -1,3 +1,31 @@
+/**
+ * @file productController.js
+ * @description Phân hệ: Controller Quản lý Sản phẩm & Biến thể SKU (Product Controller).
+ *
+ * Vai trò chính:
+ * - Cung cấp API Storefront: lọc/tìm kiếm/phân trang sản phẩm, lấy sản phẩm nổi bật (mới nhất & bán chạy), lấy bộ lọc kích cỡ/màu sắc/danh mục, kiểm tra tồn kho giỏ hàng (`validateCart`), và xem chi tiết sản phẩm theo `slug`.
+ * - Cung cấp API Admin CMS: danh sách sản phẩm kèm cảnh báo sắp hết hàng (`low_stock_variants`), tạo/sửa/xóa sản phẩm (Soft Delete nếu đã phát sinh đơn hàng) và thêm/sửa/xóa biến thể SKU (tự động đồng bộ trạng thái `out`/`active`).
+ *
+ * Collection sử dụng:
+ * - `Product` (`products`): thông tin sản phẩm gốc (`base_price`, `sale_price`, `sold_count`, `status`).
+ * - `ProductVariant` (`productvariants`): biến thể theo `sku`, `size`, `color`, `price`, `stock`, `status`.
+ * - `Category` (`categories`): liên kết danh mục cha/con khi lọc và tạo/sửa sản phẩm.
+ * - `Review` (`reviews`): tính điểm đánh giá trung bình (`avg_rating`) và thống kê số sao.
+ * - `OrderDetail` (`orderdetails`): kiểm tra sản phẩm/biến thể đã có đơn hàng chưa để quyết định Soft Delete hay Hard Delete.
+ *
+ * Màn hình / Route liên quan:
+ * - Storefront (Trang chủ, `/products`, `/products/[slug]`, `/cart`):
+ *   `GET /api/products`, `GET /api/products/featured`, `GET /api/products/filters`,
+ *   `POST /api/products/validate-cart`, `POST /api/cart/validate`, `GET /api/products/:slug`
+ * - Admin CMS (`/admin/products`, `/admin/products/[id]`):
+ *   `GET/POST /api/admin/products`, `GET/PUT/DELETE /api/admin/products/:id`,
+ *   `POST/PUT/DELETE /api/admin/products/:id/variants(/:variantId)`
+ *
+ * Danh sách hàm export:
+ * - Storefront: `getProducts`, `getFeaturedProducts`, `getProductFilters`, `validateCart`, `getProductBySlug`
+ * - Admin: `adminGetProducts`, `adminGetProductById`, `adminCreateProduct`, `adminUpdateProduct`, `adminDeleteProduct`, `adminAddVariant`, `adminUpdateVariant`, `adminDeleteVariant`
+ */
+
 const mongoose = require('mongoose');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
@@ -5,10 +33,23 @@ const ProductVariant = require('../models/ProductVariant');
 const Review = require('../models/Review');
 const OrderDetail = require('../models/OrderDetail');
 
+/**
+ * Helper thoát ký tự đặc biệt của RegExp để tìm kiếm chuỗi an toàn (chống lỗi Regex / ReDoS).
+ *
+ * @param {string} text - Từ khóa tìm kiếm thô.
+ * @returns {string} Chuỗi đã escape ký tự đặc biệt.
+ */
 function escapeRegex(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Helper kiểm tra giá trị có phải là số không âm hợp lệ (>= 0) hay không.
+ * Hỗ trợ cả kiểu `number` lẫn `string` số từ form/JSON.
+ *
+ * @param {number|string} val - Giá trị cần kiểm tra (giá bán, tồn kho).
+ * @returns {boolean} `true` nếu là số hữu hạn >= 0.
+ */
 function isNonNegNumber(val) {
   if (typeof val === 'number') return Number.isFinite(val) && val >= 0;
   if (typeof val === 'string' && val.trim() !== '') {
@@ -18,6 +59,12 @@ function isNonNegNumber(val) {
   return false;
 }
 
+/**
+ * Helper chuyển tên sản phẩm tiếng Việt có dấu thành URL slug chuẩn SEO.
+ *
+ * @param {string} text - Chuỗi đầu vào.
+ * @returns {string} Chuỗi slug chữ thường.
+ */
 function makeSlug(text) {
   return String(text || '')
     .normalize('NFD')
@@ -30,6 +77,14 @@ function makeSlug(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * Helper bổ sung metadata cho danh sách sản phẩm: danh sách biến thể (`variants`),
+ * tổng tồn kho (`total_stock`), điểm đánh giá trung bình (`avg_rating`) và số lượt đánh giá (`review_count`).
+ *
+ * @param {Array<object>} products - Mảng document Product (lean).
+ * @param {boolean} [includeInactiveVariants=false] - `true` ở trang Admin để hiển thị cả biến thể ngừng bán.
+ * @returns {Promise<Array<object>>} Mảng sản phẩm đã được làm giàu dữ liệu.
+ */
 /**
  * Gắn thêm danh sách biến thể, tổng tồn kho và điểm đánh giá cho danh sách sản phẩm.
  */
@@ -80,7 +135,17 @@ async function attachProductMeta(products, includeInactiveVariants = false) {
 }
 
 /**
- * GET /api/products
+ * Lấy danh sách sản phẩm công khai cho Storefront với bộ lọc đa tiêu chí, sắp xếp và phân trang.
+ *
+ * - Route: `GET /api/products`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào (`req.query`): `{ page?, limit?, category? (slug|id), search?, size?, color?, minPrice?, maxPrice?, sort? ('price_asc'|'price_desc'|'best_seller'|...) }`
+ * - Luồng xử lý:
+ *   1. Mặc định loại bỏ sản phẩm `status: 'hidden'`.
+ *   2. Nếu có `category`: hỗ trợ tra cứu theo `ObjectId` hoặc `slug` và gom luôn sản phẩm của các danh mục con trực thuộc.
+ *   3. Nếu có `size`/`color`: lọc các `product_id` thỏa mãn từ `ProductVariant`.
+ *   4. Nếu có `minPrice`/`maxPrice`: lọc theo giá hiệu lực (`sale_price` nếu có, ngược lại `base_price`).
+ *   5. Nếu sắp xếp theo giá (`price_asc`/`price_desc`): sắp xếp theo giá hiệu lực trên tập kết quả rồi cắt trang; các kiểu khác sắp xếp trực tiếp trong MongoDB, sau đó gắn metadata qua `attachProductMeta`.
  */
 async function getProducts(req, res, next) {
   try {
@@ -196,7 +261,12 @@ async function getProducts(req, res, next) {
 }
 
 /**
- * GET /api/products/featured
+ * Lấy danh sách sản phẩm nổi bật hiển thị trên Trang chủ (8 sản phẩm mới nhất & 8 sản phẩm bán chạy nhất).
+ *
+ * - Route: `GET /api/products/featured`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào: Không yêu cầu tham số
+ * - Luồng xử lý: Truy vấn song song top 8 `newest` (`created_at: -1`) và top 8 `bestSellers` (`sold_count: -1`) có `status: 'active'`, sau đó gắn metadata qua `attachProductMeta`.
  */
 async function getFeaturedProducts(req, res, next) {
   try {
@@ -229,7 +299,12 @@ async function getFeaturedProducts(req, res, next) {
 }
 
 /**
- * GET /api/products/filters
+ * Lấy dữ liệu tùy chọn bộ lọc (Danh mục, Danh sách Size, Danh sách Màu sắc kèm mã hex) cho trang Sản phẩm.
+ *
+ * - Route: `GET /api/products/filters`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào: Không yêu cầu tham số
+ * - Luồng xử lý: Chỉ lấy các `size` và `color` thuộc các biến thể `active` của các sản phẩm đang hiển thị (`status !== 'hidden'`).
  */
 async function getProductFilters(req, res, next) {
   try {
@@ -278,7 +353,15 @@ async function getProductFilters(req, res, next) {
 }
 
 /**
- * POST /api/products/validate-cart & POST /api/cart/validate
+ * Kiểm tra và chuẩn hóa giỏ hàng từ client đối chiếu với tồn kho & giá thật trong DB.
+ *
+ * - Route: `POST /api/products/validate-cart` và `POST /api/cart/validate`
+ * - Quyền truy cập: Công khai (Public) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.body`): `{ items: [{ variant_id, quantity }] }`
+ * - Luồng xử lý:
+ *   1. Duyệt từng dòng giỏ hàng, bỏ qua `variant_id` không phải `ObjectId` hợp lệ.
+ *   2. Kiểm tra trạng thái hoạt động của biến thể và sản phẩm gốc (`active`).
+ *   3. Tự động điều chỉnh số lượng (`adjusted_quantity = Math.min(qty, variant.stock)`), tính `unit_price` theo DB và trả về cảnh báo (`warning`) nếu hết hàng hoặc không đủ số lượng.
  */
 async function validateCart(req, res, next) {
   try {
@@ -366,7 +449,15 @@ async function validateCart(req, res, next) {
 }
 
 /**
- * GET /api/products/:slug
+ * Lấy thông tin chi tiết sản phẩm theo `slug` kèm biến thể, đánh giá và sản phẩm liên quan.
+ *
+ * - Route: `GET /api/products/:slug`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào (`req.params`): `{ slug }`
+ * - Luồng xử lý:
+ *   1. Tìm sản phẩm theo `slug` (`status !== 'hidden'`).
+ *   2. Truy vấn song song biến thể `active`, đánh giá `visible` (populate người đánh giá) và tối đa 4 sản phẩm liên quan cùng danh mục.
+ *   3. Tổng hợp `review_summary` (điểm trung bình, số lượt đánh giá theo từng mức 1-5 sao) và `total_stock`.
  */
 async function getProductBySlug(req, res, next) {
   try {
@@ -433,7 +524,15 @@ async function getProductBySlug(req, res, next) {
 }
 
 /**
- * GET /api/admin/products
+ * Lấy danh sách sản phẩm cho Admin CMS kèm lọc, tìm kiếm, phân trang và thống kê tổng quan kho.
+ *
+ * - Route: `GET /api/admin/products`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`)
+ * - Đầu vào (`req.query`): `{ page?, limit?, category?, status?, search? }`
+ * - Luồng xử lý:
+ *   1. Lọc theo `category` (`ObjectId` hợp lệ), `status` (`active`|`hidden`|`out`) và từ khóa tìm kiếm (`name`, `slug`, `material`).
+ *   2. Tính thêm các chỉ số `summary`: tổng sản phẩm, tổng biến thể SKU và số biến thể sắp hết hàng (`stock <= 5` thuộc sản phẩm không bị ẩn).
+ *   3. Gắn đầy đủ cả biến thể ngừng bán qua `attachProductMeta(products, true)`.
  */
 async function adminGetProducts(req, res, next) {
   try {
@@ -499,7 +598,12 @@ async function adminGetProducts(req, res, next) {
 }
 
 /**
- * GET /api/admin/products/:id
+ * Lấy chi tiết một sản phẩm và toàn bộ biến thể SKU của nó theo ID cho Admin CMS.
+ *
+ * - Route: `GET /api/admin/products/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`)
+ * - Đầu vào (`req.params`): `{ id }`
+ * - Luồng xử lý: Kiểm tra `ObjectId` hợp lệ, tìm sản phẩm (404 nếu không thấy) và lấy tất cả biến thể thuộc sản phẩm đó.
  */
 async function adminGetProductById(req, res, next) {
   try {
@@ -526,10 +630,19 @@ async function adminGetProductById(req, res, next) {
 }
 
 /**
- * POST /api/admin/products
+ * Tạo mới sản phẩm kèm danh sách biến thể SKU ban đầu trong Admin CMS.
+ *
+ * - Route: `POST /api/admin/products`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.body`): `{ category_id, name, slug?, base_price, sale_price?, thumbnail, gallery?, material?, description?, status?, variants? }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` của `category_id`, giá niêm yết & giá khuyến mãi không âm (`sale_price <= base_price`), xác nhận danh mục tồn tại và `slug` không trùng.
+ *   2. Kiểm tra mảng `variants`: không trùng `sku` nội bộ, không trùng cặp `(size, color)` trong sản phẩm, và chưa tồn tại `sku` trong collection `ProductVariant`.
+ *   3. Tạo `Product` trước rồi lần lượt tạo các `ProductVariant` liên kết với `product_id` (lấy giá mặc định là giá hiệu lực nếu biến thể không nhập giá riêng).
  */
 async function adminCreateProduct(req, res, next) {
   try {
+    // === 1. VALIDATE DỮ LIỆU SẢN PHẨM & RÀNG BUỘC GIÁ ===
     const {
       category_id,
       name,
@@ -592,6 +705,7 @@ async function adminCreateProduct(req, res, next) {
       });
     }
 
+    // === 2. KIỂM TRA TRÙNG LẶP SKU VÀ CẶP (SIZE, COLOR) TRƯỚC KHI LƯU DB ===
     // Kiểm tra trùng SKU, cặp (size, color) và giá biến thể trước khi tạo sản phẩm
     const variantList = Array.isArray(variants) ? variants : [];
     const seenSkus = new Set();
@@ -647,6 +761,7 @@ async function adminCreateProduct(req, res, next) {
       }
     }
 
+    // === 3. TẠO DOCUMENT PRODUCT VÀ CÁC BIẾN THỂ SKU ===
     const product = await Product.create({
       category_id,
       name: name.trim(),
@@ -691,7 +806,15 @@ async function adminCreateProduct(req, res, next) {
 }
 
 /**
- * PUT /api/admin/products/:id
+ * Cập nhật thông tin chung của sản phẩm theo ID (không cập nhật biến thể ở endpoint này).
+ *
+ * - Route: `PUT /api/admin/products/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào: `req.params.id`, `req.body` (`category_id?`, `name?`, `slug?`, `base_price?`, `sale_price?`, `thumbnail?`, `gallery?`, `material?`, `description?`, `status?`)
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` sản phẩm và tìm bản ghi hiện tại.
+ *   2. Validate `category_id` (nếu đổi), check trùng `slug` (loại trừ chính nó), kiểm tra giá `sale_price <= base_price`.
+ *   3. Cập nhật và lưu lại `Product`.
  */
 async function adminUpdateProduct(req, res, next) {
   try {
@@ -784,7 +907,16 @@ async function adminUpdateProduct(req, res, next) {
 }
 
 /**
- * DELETE /api/admin/products/:id (Soft Delete nếu đã có đơn hàng)
+ * Xóa sản phẩm theo ID (áp dụng Soft Delete nếu sản phẩm đã từng phát sinh đơn hàng).
+ *
+ * - Route: `DELETE /api/admin/products/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.params`): `{ id }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` hợp lệ và tìm sản phẩm.
+ *   2. Kiểm tra trong `OrderDetail` xem sản phẩm đã từng được đặt mua chưa:
+ *      - Nếu ĐÃ có đơn hàng (`usedInOrder`): chỉ chuyển `product.status = 'hidden'` (Soft Delete) để giữ nguyên lịch sử đơn hàng/hóa đơn.
+ *      - Nếu CHƯA có đơn hàng: xóa toàn bộ `ProductVariant` liên quan và xóa vĩnh viễn `Product`.
  */
 async function adminDeleteProduct(req, res, next) {
   try {
@@ -798,6 +930,7 @@ async function adminDeleteProduct(req, res, next) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy sản phẩm' });
     }
 
+    // === KIỂM TRA LỊCH SỬ ĐƠN HÀNG ĐỂ QUYẾT ĐỊNH SOFT DELETE HAY HARD DELETE ===
     const usedInOrder = await OrderDetail.findOne({ product_id: id });
     if (usedInOrder) {
       product.status = 'hidden';
@@ -822,6 +955,12 @@ async function adminDeleteProduct(req, res, next) {
   }
 }
 
+/**
+ * Helper đồng bộ tự động trạng thái `active` / `out` (hết hàng) cho một sản phẩm
+ * dựa trên tổng tồn kho của các biến thể đang `active` (giữ nguyên nếu sản phẩm đang `hidden`).
+ *
+ * @param {string|ObjectId} productId - ID sản phẩm cần đồng bộ.
+ */
 async function syncSingleProductStockStatus(productId) {
   const product = await Product.findById(productId);
   if (product && product.status !== 'hidden') {
@@ -835,7 +974,15 @@ async function syncSingleProductStockStatus(productId) {
 }
 
 /**
- * POST /api/admin/products/:id/variants
+ * Thêm biến thể SKU mới cho một sản phẩm đã tồn tại.
+ *
+ * - Route: `POST /api/admin/products/:id/variants`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào: `req.params.id`, `req.body` (`sku`, `size`, `color`, `color_hex?`, `variant_image?`, `price?`, `stock?`, `status?`)
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` sản phẩm và xác nhận sản phẩm tồn tại.
+ *   2. Kiểm tra `sku` (duy nhất toàn hệ thống) và cặp `(size, color)` (duy nhất trong sản phẩm).
+ *   3. Tạo biến thể mới và gọi `syncSingleProductStockStatus` để cập nhật lại trạng thái `active`/`out` cho sản phẩm cha.
  */
 async function adminAddVariant(req, res, next) {
   try {
@@ -918,7 +1065,15 @@ async function adminAddVariant(req, res, next) {
 }
 
 /**
- * PUT /api/admin/products/:id/variants/:variantId
+ * Cập nhật thông tin một biến thể SKU của sản phẩm (giá, tồn kho, màu, size, trạng thái).
+ *
+ * - Route: `PUT /api/admin/products/:id/variants/:variantId`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào: `req.params` (`{ id, variantId }`), `req.body` (`sku?`, `size?`, `color?`, `color_hex?`, `variant_image?`, `price?`, `stock?`, `status?`)
+ * - Luồng xử lý:
+ *   1. Kiểm tra hợp lệ cả 2 `ObjectId` (`id` và `variantId`) và xác nhận biến thể thuộc đúng sản phẩm.
+ *   2. Kiểm tra không trùng `sku` toàn hệ thống và không trùng cặp `(size, color)` trong sản phẩm (loại trừ chính biến thể đang sửa).
+ *   3. Lưu biến thể và gọi `syncSingleProductStockStatus(id)` để đồng bộ trạng thái còn/hết hàng cho sản phẩm gốc.
  */
 async function adminUpdateVariant(req, res, next) {
   try {
@@ -992,7 +1147,15 @@ async function adminUpdateVariant(req, res, next) {
 }
 
 /**
- * DELETE /api/admin/products/:id/variants/:variantId
+ * Xóa hoặc ngừng bán một biến thể SKU của sản phẩm.
+ *
+ * - Route: `DELETE /api/admin/products/:id/variants/:variantId`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.params`): `{ id, variantId }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` và xác nhận biến thể thuộc sản phẩm `id`.
+ *   2. Nếu biến thể đã từng xuất hiện trong `OrderDetail`: chuyển `status = 'inactive'` (Soft Delete) thay vì xóa mất dữ liệu đơn hàng.
+ *   3. Nếu chưa có đơn hàng: xóa vĩnh viễn biến thể, sau đó luôn gọi `syncSingleProductStockStatus(id)` để đồng bộ lại trạng thái `active`/`out` cho sản phẩm cha.
  */
 async function adminDeleteVariant(req, res, next) {
   try {

@@ -1,3 +1,32 @@
+/**
+ * @file orderController.js
+ * @description Phân hệ: Controller Quản lý Đơn hàng & Thanh toán (Order Controller).
+ *
+ * Vai trò chính:
+ * - Xử lý đặt hàng phía Khách hàng (`createOrder`): tính giá & voucher hoàn toàn ở Server từ DB, trừ tồn kho atomic `$inc`, chống race condition, sinh mã VietQR (demo/thật), gửi thông báo và hoàn tác (rollback) nếu lỗi.
+ * - Quản lý lịch sử đơn hàng, chi tiết đơn và hủy đơn hàng của Khách hàng (tự động hoàn kho + hoàn lượt voucher).
+ * - Quản lý đơn hàng phía Admin CMS: lọc đa tiêu chí, thống kê số lượng theo trạng thái, chuyển trạng thái theo máy trạng thái `STATUS_TRANSITIONS` và cập nhật trạng thái thanh toán.
+ *
+ * Collection sử dụng:
+ * - `Order` (`orders`): thông tin chung đơn hàng, `order_code`, `order_status`, `final_amount`.
+ * - `OrderDetail` (`orderdetails`): chi tiết từng SKU trong đơn (lưu snapshot tên & giá tại thời điểm mua).
+ * - `Payment` (`payments`): phương thức (`COD`/`BANK_QR`), trạng thái (`unpaid`/`paid`/`failed`/`refunded`).
+ * - `Product` (`products`) & `ProductVariant` (`productvariants`): kiểm tra giá, trừ/hoàn tồn kho, đồng bộ trạng thái `out`/`active`, tăng `sold_count`.
+ * - `Voucher` (`vouchers`): kiểm tra điều kiện và tăng/giảm `used_count`.
+ * - `Notification` (`notifications`): gửi thông báo đặt hàng, hủy đơn, cập nhật trạng thái cho khách hàng.
+ * - `Review` (`reviews`): kiểm tra sản phẩm trong đơn đã được khách hàng đánh giá chưa (`is_reviewed`).
+ *
+ * Màn hình / Route liên quan:
+ * - Storefront (`/checkout`, `/orders`, `/orders/[id]`):
+ *   `POST /api/orders`, `GET /api/orders/my`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel`
+ * - Admin CMS (`/admin/orders`, `/admin/orders/[id]`):
+ *   `GET /api/admin/orders`, `GET /api/admin/orders/:id`, `PATCH /api/admin/orders/:id/status`, `PATCH /api/admin/orders/:id/payment`
+ *
+ * Danh sách hàm export:
+ * - `createOrder`, `getMyOrders`, `getMyOrderById`, `cancelMyOrder`
+ * - `adminGetOrders`, `adminGetOrderById`, `adminUpdateOrderStatus`, `adminUpdatePaymentStatus`
+ */
+
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const OrderDetail = require('../models/OrderDetail');
@@ -9,6 +38,8 @@ const Notification = require('../models/Notification');
 const Review = require('../models/Review');
 const { evaluateVoucher } = require('./voucherController');
 
+// === BẢNG CHUYỂN TRẠNG THÁI ĐƠN HÀNG HỢP LỆ (STATE MACHINE) ===
+// Đảm bảo đơn hàng chỉ đi theo luồng hợp lệ, không thể quay ngược hoặc sửa đơn đã hoàn thành/đã hủy.
 const STATUS_TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
@@ -17,6 +48,7 @@ const STATUS_TRANSITIONS = {
   cancelled: [],
 };
 
+// Nhãn hiển thị tiếng Việt tương ứng với từng trạng thái đơn hàng
 const STATUS_LABELS = {
   pending: 'Chờ xác nhận',
   confirmed: 'Đã xác nhận',
@@ -25,6 +57,13 @@ const STATUS_LABELS = {
   cancelled: 'Đã hủy',
 };
 
+/**
+ * Helper tạo ảnh QR SVG dạng Data URI phục vụ chế độ DEMO khi chưa cấu hình tài khoản ngân hàng thật.
+ *
+ * @param {string} content - Nội dung chuyển khoản (mã giao dịch).
+ * @param {number} amount - Số tiền cần thanh toán (VNĐ).
+ * @returns {string} Chuỗi `data:image/svg+xml;utf8,...` nhúng trực tiếp vào thẻ `<img>`.
+ */
 function buildDemoQrDataUri(content, amount) {
   const safeLabel = String(content || 'NMEN DEMO').replace(/[<>&"']/g, '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
@@ -55,6 +94,14 @@ function buildDemoQrDataUri(content, amount) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+/**
+ * Helper tạo thông tin chuyển khoản VietQR (tự động chọn ảnh QR Demo hoặc QR VietQR thật qua `img.vietqr.io`).
+ * Chỉ sinh QR khi đơn dùng phương thức `BANK_QR`, chưa thanh toán (`unpaid`) và chưa bị hủy.
+ *
+ * @param {object} order - Document đơn hàng.
+ * @param {object} payment - Document thanh toán gắn với đơn hàng.
+ * @returns {object|null} Thông tin tài khoản, nội dung CK, cờ `is_demo` và `qr_url`, hoặc `null`.
+ */
 function buildVietQrInfo(order, payment) {
   if (
     !payment ||
@@ -92,6 +139,12 @@ function buildVietQrInfo(order, payment) {
   };
 }
 
+/**
+ * Helper đồng bộ trạng thái `active` / `out` (hết hàng) của sản phẩm dựa trên tổng tồn kho các biến thể đang hoạt động.
+ * Bỏ qua các sản phẩm đang bị ẩn thủ công (`status === 'hidden'`).
+ *
+ * @param {Array<string|ObjectId>} productIds - Danh sách ID sản phẩm cần đồng bộ lại trạng thái.
+ */
 async function syncProductsStockStatus(productIds) {
   const uniqueIds = Array.from(new Set(productIds.map((id) => String(id))));
   for (const pid of uniqueIds) {
@@ -110,6 +163,12 @@ async function syncProductsStockStatus(productIds) {
   }
 }
 
+/**
+ * Helper sinh mã đơn hàng duy nhất theo định dạng `ORD-YYYYMMDD-XX` (tăng dần trong ngày).
+ * Có vòng lặp kiểm tra DB để tránh trùng mã khi có nhiều đơn tạo đồng thời.
+ *
+ * @returns {Promise<string>} Mã đơn hàng duy nhất.
+ */
 async function generateOrderCode() {
   const now = new Date();
   const y = now.getFullYear();
@@ -129,6 +188,13 @@ async function generateOrderCode() {
   }
 }
 
+/**
+ * Helper hoàn trả tồn kho cho toàn bộ biến thể trong đơn hàng (bằng `$inc`),
+ * đồng bộ lại trạng thái `active`/`out` của sản phẩm và hoàn lại 1 lượt dùng voucher (nếu đơn có áp mã).
+ * Dùng khi khách hàng hoặc quản trị viên hủy đơn hàng.
+ *
+ * @param {object} order - Document đơn hàng bị hủy.
+ */
 async function restoreOrderStockAndVoucher(order) {
   const details = await OrderDetail.find({ order_id: order._id }).lean();
   const productIds = [];
@@ -149,10 +215,21 @@ async function restoreOrderStockAndVoucher(order) {
 }
 
 /**
- * POST /api/orders
+ * Tạo đơn hàng mới từ giỏ hàng của Khách hàng.
+ *
+ * - Route: `POST /api/orders`
+ * - Quyền truy cập: Khách hàng đã đăng nhập (`protect`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.body`): `{ receiver_name, receiver_phone, shipping_address, note?, payment_method ('COD'|'BANK_QR'), voucher_code?, items: [{ variant_id, quantity }] }`
+ * - Luồng xử lý:
+ *   1. Validate thông tin người nhận, phương thức thanh toán và gộp các dòng trùng `variant_id` (kiểm tra `ObjectId` hợp lệ).
+ *   2. Truy vấn `ProductVariant` và `Product` trực tiếp từ MongoDB để lấy giá thật (KHÔNG tin giá từ client) & kiểm tra tồn kho.
+ *   3. Kiểm tra mã giảm giá (nếu có) qua `evaluateVoucher`, tính phí ship & `final_amount` phía Server.
+ *   4. Trừ tồn kho từng biến thể bằng câu lệnh atomic `findOneAndUpdate` (`stock: { $gte: qty }`, `$inc: { stock: -qty }`); nếu bất kỳ SKU nào thiếu hàng đồng thời thì hoàn tác các SKU đã trừ.
+ *   5. Tăng `used_count` voucher (kiểm tra vượt `usage_limit`), tạo `Order`, `OrderDetail`, `Payment`, `Notification` và đồng bộ trạng thái `out`/`active` cho sản phẩm. Nếu lỗi DB sẽ rollback toàn bộ dữ liệu vừa tạo.
  */
 async function createOrder(req, res, next) {
   try {
+    // === 1. VALIDATE THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN ===
     const {
       receiver_name,
       receiver_phone,
@@ -191,6 +268,7 @@ async function createOrder(req, res, next) {
       });
     }
 
+    // === 2. GỘP ITEMS & KIỂM TRA OBJECTID CHỐNG NOSQL INJECTION ===
     // Gộp các dòng trùng variant_id nếu có
     const mergedMap = new Map();
     for (const rawItem of items) {
@@ -211,6 +289,7 @@ async function createOrder(req, res, next) {
       mergedMap.set(vid, (mergedMap.get(vid) || 0) + numQty);
     }
 
+    // === 3. TÍNH GIÁ PHÍA SERVER TỪ DB & KIỂM TRA TỒN KHO ===
     // Đọc dữ liệu sản phẩm và biến thể thật từ MongoDB (không tin giá từ client)
     const preparedItems = [];
     let sub_total = 0;
@@ -252,6 +331,7 @@ async function createOrder(req, res, next) {
       });
     }
 
+    // === 4. ÁP DỤNG VOUCHER & TÍNH PHÍ VẬN CHUYỂN ===
     // Kiểm tra mã giảm giá nếu có
     let appliedVoucher = null;
     let discount_amount = 0;
@@ -273,6 +353,7 @@ async function createOrder(req, res, next) {
     const shipping_fee = sub_total >= freeThreshold ? 0 : defaultShippingFee;
     const final_amount = Math.max(0, sub_total + shipping_fee - discount_amount);
 
+    // === 5. TRỪ TỒN KHO ATOMIC ($inc) & ROLLBACK NẾU THIẾU HÀNG ĐỒNG THỜI ===
     // Trừ tồn kho từng SKU bằng toán tử $inc và hoàn tác nếu gặp thiếu hàng đồng thời
     const decremented = [];
     for (const item of preparedItems) {
@@ -301,6 +382,7 @@ async function createOrder(req, res, next) {
       decremented.push(item);
     }
 
+    // === 6. TĂNG LƯỢT DÙNG VOUCHER ATOMIC ===
     // Tăng lượt sử dụng voucher nếu có
     if (appliedVoucher) {
       const updatedVoucher = await Voucher.findByIdAndUpdate(
@@ -324,6 +406,7 @@ async function createOrder(req, res, next) {
       }
     }
 
+    // === 7. TẠO ORDER, ORDER_DETAILS, PAYMENT, NOTIFICATION & ĐỒNG BỘ TỒN KHO ===
     let createdOrder = null;
     try {
       const order_code = await generateOrderCode();
@@ -388,6 +471,7 @@ async function createOrder(req, res, next) {
         },
       });
     } catch (dbErr) {
+      // === ROLLBACK THỦ CÔNG KHI LỖI DB: XÓA BẢN GHI ĐƠN & HOÀN TRẢ KHO / VOUCHER ===
       if (createdOrder) {
         await Notification.deleteMany({ order_id: createdOrder._id }).catch(() => {});
         await OrderDetail.deleteMany({ order_id: createdOrder._id }).catch(() => {});
@@ -413,7 +497,14 @@ async function createOrder(req, res, next) {
 }
 
 /**
- * GET /api/orders/my
+ * Lấy danh sách lịch sử đơn hàng của Khách hàng đang đăng nhập.
+ *
+ * - Route: `GET /api/orders/my`
+ * - Quyền truy cập: Khách hàng đã đăng nhập (`protect`)
+ * - Đầu vào (`req.query`): `{ status? ('pending'|'confirmed'|'shipping'|'completed'|'cancelled') }`
+ * - Luồng xử lý:
+ *   1. Lọc đơn hàng theo `user_id: req.user._id` (và `order_status` nếu truyền).
+ *   2. Truy vấn song song `OrderDetail`, `Payment` và `Review` của user để gắn danh sách sản phẩm, trạng thái đánh giá (`is_reviewed`), thông tin thanh toán và mã `vietqr` cho từng đơn.
  */
 async function getMyOrders(req, res, next) {
   try {
@@ -483,7 +574,15 @@ async function getMyOrders(req, res, next) {
 }
 
 /**
- * GET /api/orders/:id
+ * Lấy chi tiết một đơn hàng thuộc quyền sở hữu của Khách hàng.
+ *
+ * - Route: `GET /api/orders/:id`
+ * - Quyền truy cập: Khách hàng đã đăng nhập (`protect`)
+ * - Đầu vào (`req.params`): `{ id }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` hợp lệ.
+ *   2. Truy vấn đơn hàng với điều kiện `{ _id: id, user_id: req.user._id }` (chống IDOR xem trộm đơn người khác).
+ *   3. Trả về đơn hàng kèm `items`, `payment` và thông tin `vietqr`.
  */
 async function getMyOrderById(req, res, next) {
   try {
@@ -523,10 +622,22 @@ async function getMyOrderById(req, res, next) {
 }
 
 /**
- * PATCH /api/orders/:id/cancel
+ * Khách hàng tự hủy đơn hàng của mình (chỉ cho phép khi đơn đang ở trạng thái `pending`).
+ *
+ * - Route: `PATCH /api/orders/:id/cancel`
+ * - Quyền truy cập: Khách hàng đã đăng nhập (`protect`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào:
+ *   - `req.params`: `{ id }`
+ *   - `req.body`: `{ cancel_reason }` (bắt buộc nhập lý do hủy)
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` hợp lệ và lý do hủy không rỗng.
+ *   2. Tìm đơn hàng theo `{ _id: id, user_id: req.user._id }` (chống hủy đơn của người khác).
+ *   3. Chỉ cho hủy nếu `order_status === 'pending'`; cập nhật thành `cancelled`.
+ *   4. Gọi `restoreOrderStockAndVoucher` hoàn trả tồn kho & voucher, cập nhật `Payment` (`refunded` nếu đã trả, ngược lại `failed`) và tạo `Notification`.
  */
 async function cancelMyOrder(req, res, next) {
   try {
+    // === 1. VALIDATE ID & LÝ DO HỦY ĐƠN ===
     const { id } = req.params;
     const { cancel_reason } = req.body || {};
 
@@ -537,6 +648,7 @@ async function cancelMyOrder(req, res, next) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập lý do hủy đơn hàng' });
     }
 
+    // === 2. KIỂM TRA QUYỀN SỞ HỮU & TRẠNG THÁI CHỜ XÁC NHẬN ===
     const order = await Order.findOne({ _id: id, user_id: req.user._id });
     if (!order) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng' });
@@ -549,12 +661,14 @@ async function cancelMyOrder(req, res, next) {
       });
     }
 
+    // === 3. CHUYỂN TRẠNG THÁI CANCELLED & HOÀN KHO / VOUCHER / PAYMENT ===
     order.order_status = 'cancelled';
     order.cancel_reason = cancel_reason.trim();
     await order.save();
 
     await restoreOrderStockAndVoucher(order);
 
+    // === 2. XỬ LÝ NGHIỆP VỤ KÈM THEO KHI HỦY ĐƠN HOẶC HOÀN THÀNH ĐƠN ===
     const payment = await Payment.findOne({ order_id: order._id });
     if (payment) {
       payment.status = payment.status === 'paid' ? 'refunded' : 'failed';
@@ -579,7 +693,15 @@ async function cancelMyOrder(req, res, next) {
 }
 
 /**
- * GET /api/admin/orders
+ * Lấy danh sách toàn bộ đơn hàng cho Admin CMS (hỗ trợ lọc, tìm kiếm, phân trang & đếm theo trạng thái).
+ *
+ * - Route: `GET /api/admin/orders`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`)
+ * - Đầu vào (`req.query`): `{ page?, limit?, status?, payment_method?, fromDate?, toDate?, search? }`
+ * - Luồng xử lý:
+ *   1. Xây dựng bộ lọc tổng hợp: theo `order_status`, theo `payment_method` (truy vấn qua `Payment`), theo khoảng ngày `created_at`, và tìm kiếm regex (đã escape) theo mã đơn/tên/SĐT người nhận.
+ *   2. Truy vấn song song danh sách đơn phân trang, tổng số kết quả lọc và thống kê số lượng đơn theo từng trạng thái (`status_counts`).
+ *   3. Ghép thêm `items` (`OrderDetail`) và `payment` (`Payment`) cho từng đơn hàng.
  */
 async function adminGetOrders(req, res, next) {
   try {
@@ -694,7 +816,12 @@ async function adminGetOrders(req, res, next) {
 }
 
 /**
- * GET /api/admin/orders/:id
+ * Lấy chi tiết đầy đủ một đơn hàng theo ID cho Quản trị viên.
+ *
+ * - Route: `GET /api/admin/orders/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`)
+ * - Đầu vào (`req.params`): `{ id }`
+ * - Luồng xử lý: Kiểm tra `ObjectId`, tìm `Order` (populate `user_id`, `voucher_id`), lấy `OrderDetail`, `Payment` và thông tin `vietqr`.
  */
 async function adminGetOrderById(req, res, next) {
   try {
@@ -735,10 +862,23 @@ async function adminGetOrderById(req, res, next) {
 }
 
 /**
- * PATCH /api/admin/orders/:id/status
+ * Quản trị viên chuyển trạng thái đơn hàng theo quy tắc máy trạng thái `STATUS_TRANSITIONS`.
+ *
+ * - Route: `PATCH /api/admin/orders/:id/status`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào:
+ *   - `req.params`: `{ id }`
+ *   - `req.body`: `{ order_status, cancel_reason? }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` và tìm đơn hàng.
+ *   2. Kiểm tra bước chuyển trạng thái có nằm trong `STATUS_TRANSITIONS[order.order_status]` hay không (từ chối 400 nếu sai luồng).
+ *   3. Nếu chuyển sang `cancelled`: lưu lý do hủy, gọi `restoreOrderStockAndVoucher` hoàn kho/voucher, và chuyển `Payment` sang `refunded` hoặc `failed`.
+ *   4. Nếu chuyển sang `completed`: tự động đánh dấu `Payment` là `paid` (ghi `paid_at`) nếu chưa trả và cộng dồn `sold_count` cho từng `Product`.
+ *   5. Tạo `Notification` thông báo tiến độ đơn hàng cho khách hàng.
  */
 async function adminUpdateOrderStatus(req, res, next) {
   try {
+    // === 1. KIỂM TRA OBJECTID & BẢNG CHUYỂN TRẠNG THÁI HỢP LỆ ===
     const { id } = req.params;
     const { order_status, cancel_reason } = req.body || {};
 
@@ -770,6 +910,7 @@ async function adminUpdateOrderStatus(req, res, next) {
     }
     await order.save();
 
+    // === 2. XỬ LÝ NGHIỆP VỤ KÈM THEO KHI HỦY ĐƠN HOẶC HOÀN THÀNH ĐƠN ===
     const payment = await Payment.findOne({ order_id: order._id });
 
     if (order_status === 'cancelled') {
@@ -812,7 +953,16 @@ async function adminUpdateOrderStatus(req, res, next) {
 }
 
 /**
- * PATCH /api/admin/orders/:id/payment
+ * Quản trị viên cập nhật thủ công trạng thái thanh toán của đơn hàng (ví dụ xác nhận đã nhận chuyển khoản VietQR).
+ *
+ * - Route: `PATCH /api/admin/orders/:id/payment`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào:
+ *   - `req.params`: `{ id }`
+ *   - `req.body`: `{ status ('unpaid'|'paid'|'failed'|'refunded'), transaction_code? }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` và giá trị `status` hợp lệ.
+ *   2. Tìm bản ghi `Payment` theo `order_id`, cập nhật `status`, `transaction_code` và tự động gán/xóa `paid_at` tương ứng.
  */
 async function adminUpdatePaymentStatus(req, res, next) {
   try {

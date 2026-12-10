@@ -1,3 +1,13 @@
+/**
+ * Tên file: contexts/AuthContext.jsx
+ * Phân hệ: Context / Quản lý xác thực Khách hàng & Danh sách yêu thích (Storefront)
+ * Màn hình tương ứng trong báo cáo ĐATN: Toàn bộ các màn hình Storefront (Header, Đăng nhập, Đăng ký, Hồ sơ, Yêu thích, Sản phẩm)
+ * Vai trò chính:
+ *   - Quản lý thông tin khách hàng đang đăng nhập qua HttpOnly Cookie.
+ *   - Đồng bộ danh sách ID sản phẩm yêu thích (`wishlistIds`) để hiển thị badge trên Header và nút tim trên ProductCard.
+ *   - Cung cấp các phương thức `login`, `register`, `logout`, `refreshUser`, `toggleWishlist`, `loadWishlist`.
+ * API liên quan: GET /api/auth/me, POST /api/auth/login, POST /api/auth/register, POST /api/auth/logout, GET /api/wishlist, POST /api/wishlist/:productId.
+ */
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
@@ -6,10 +16,14 @@ import { fetchApi } from '@/services/api';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  // Thông tin tài khoản khách hàng hiện tại (null nếu chưa đăng nhập)
   const [user, setUser] = useState(null);
+  // Trạng thái đang tải thông tin phiên đăng nhập ban đầu
   const [loading, setLoading] = useState(true);
+  // Mảng chuỗi ID các sản phẩm người dùng đã thêm vào mục Yêu thích
   const [wishlistIds, setWishlistIds] = useState([]);
 
+  /** Tải danh sách sản phẩm yêu thích của người dùng và trích xuất mảng productId dạng chuỗi */
   const loadWishlist = useCallback(async () => {
     try {
       const res = await fetchApi('/api/wishlist');
@@ -24,6 +38,7 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /** Kiểm tra phiên đăng nhập khách hàng hiện tại và đồng bộ wishlist nếu đã đăng nhập */
   const refreshUser = useCallback(async () => {
     try {
       const res = await fetchApi('/api/auth/me');
@@ -42,10 +57,12 @@ export function AuthProvider({ children }) {
     }
   }, [loadWishlist]);
 
+  // Gọi kiểm tra phiên người dùng ngay khi StoreLayout mount
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
 
+  /** Đăng nhập khách hàng bằng email và mật khẩu, sau đó nạp danh sách yêu thích */
   async function login(email, password) {
     const res = await fetchApi('/api/auth/login', {
       method: 'POST',
@@ -57,6 +74,7 @@ export function AuthProvider({ children }) {
     return userData;
   }
 
+  /** Đăng ký tài khoản mới và tự động cập nhật trạng thái đã đăng nhập */
   async function register(payload) {
     const res = await fetchApi('/api/auth/register', {
       method: 'POST',
@@ -68,6 +86,7 @@ export function AuthProvider({ children }) {
     return userData;
   }
 
+  /** Đăng xuất tài khoản khách hàng, xóa state cục bộ và điều hướng về trang /login */
   async function logout() {
     try {
       await fetchApi('/api/auth/logout', { method: 'POST' });
@@ -81,6 +100,7 @@ export function AuthProvider({ children }) {
     }
   }
 
+  /** Thêm hoặc bỏ một sản phẩm khỏi danh sách yêu thích, trả về true nếu đã thích */
   async function toggleWishlist(productId) {
     const res = await fetchApi(`/api/wishlist/${productId}`, {
       method: 'POST',
@@ -116,6 +136,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+/** Custom hook để các trang/component Storefront truy cập AuthContext */
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {

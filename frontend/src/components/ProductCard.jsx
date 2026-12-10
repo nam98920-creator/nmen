@@ -1,3 +1,12 @@
+/**
+ * Tên file: components/ProductCard.jsx
+ * Phân hệ: Component dùng chung / Thẻ hiển thị Sản phẩm (Storefront)
+ * Màn hình tương ứng trong báo cáo ĐATN: Trang chủ (/), Danh sách sản phẩm (/products), Lookbook (/lookbook), Yêu thích (/wishlist)
+ * Vai trò chính:
+ *   - Hiển thị ảnh đại diện, huy hiệu giảm giá (%) hoặc hết hàng, nút thêm/bỏ yêu thích.
+ *   - Hiển thị danh mục, tên sản phẩm, giá bán (giá khuyến mãi + giá gốc gạch ngang), các chấm màu sắc biến thể, điểm đánh giá sao và số lượng đã bán.
+ * Context & API sử dụng: `useAuth` (`toggleWishlist`), `useToast` (`showToast`), gọi `POST /api/wishlist/:productId` thông qua AuthContext.
+ */
 'use client';
 
 import Link from 'next/link';
@@ -11,9 +20,11 @@ export default function ProductCard({ product }) {
   const { user, wishlistIds, toggleWishlist } = useAuth();
   const { showToast } = useToast();
 
+  // Chuẩn hóa ID sản phẩm sang chuỗi để so sánh với danh sách wishlistIds
   const pid = String(product._id);
   const isLiked = wishlistIds.includes(pid);
 
+  // Tính toán trạng thái giảm giá và phần trăm khuyến mãi
   const hasSale =
     product.sale_price !== null &&
     product.sale_price !== undefined &&
@@ -33,6 +44,7 @@ export default function ProductCard({ product }) {
     }
   }
 
+  /** Xử lý bấm nút trái tim Yêu thích (yêu cầu đăng nhập trước khi gọi API wishlist) */
   async function handleToggleLike(e) {
     e.preventDefault();
     e.stopPropagation();
@@ -51,6 +63,7 @@ export default function ProductCard({ product }) {
 
   return (
     <div className="group bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden flex flex-col hover:border-secondary transition-all duration-200">
+      {/* === PHẦN ẢNH SẢN PHẨM, HUY HIỆU GIẢM GIÁ & NÚT YÊU THÍCH === */}
       <Link href={`/products/${product.slug}`} className="relative aspect-[3/4] bg-surface-container-low overflow-hidden block">
         <img
           src={product.thumbnail || FALLBACK_IMG}
@@ -86,6 +99,7 @@ export default function ProductCard({ product }) {
         </button>
       </Link>
 
+      {/* === PHẦN THÔNG TIN TÊN, GIÁ BÁN, CHẤM MÀU & ĐÁNH GIÁ === */}
       <div className="p-4 flex flex-col flex-grow justify-between gap-2">
         <div>
           {product.category_id && product.category_id.name && (

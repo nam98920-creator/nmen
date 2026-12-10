@@ -1,9 +1,20 @@
+/**
+ * Tên file: components/Footer.jsx
+ * Phân hệ: Component dùng chung / Chân trang Storefront (Server Component)
+ * Màn hình tương ứng trong báo cáo ĐATN: Layout chung cho toàn bộ các trang Khách hàng (`app/(store)/layout.jsx`)
+ * Vai trò chính:
+ *   - Hiển thị thông tin giới thiệu thương hiệu NMEN, hotline CSKH.
+ *   - Cung cấp liên kết nhanh tới các danh mục sản phẩm, Lookbook, Hỗ trợ khách hàng (Tra cứu đơn, Giỏ hàng, Yêu thích, Tin tức).
+ *   - Hiển thị địa chỉ hệ thống Boutique và thông tin bản quyền đồ án.
+ */
 import Link from 'next/link';
 
 export default function Footer() {
   return (
     <footer className="bg-primary-container text-inverse-on-surface border-t border-tertiary-container mt-auto">
+      {/* === PHẦN NỘI DUNG 4 CỘT THÔNG TIN CHÂN TRANG === */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        {/* Cột 1: Giới thiệu thương hiệu & Hotline */}
         <div className="space-y-4">
           <Link
             href="/"
@@ -20,6 +31,7 @@ export default function Footer() {
           </p>
         </div>
 
+        {/* Cột 2: Liên kết nhanh danh mục sản phẩm */}
         <div className="space-y-3">
           <h4 className="text-label-md uppercase tracking-widest text-secondary-fixed">
             Danh Mục Sản Phẩm
@@ -53,6 +65,7 @@ export default function Footer() {
           </ul>
         </div>
 
+        {/* Cột 3: Hỗ trợ khách hàng & Tiện ích tài khoản */}
         <div className="space-y-3">
           <h4 className="text-label-md uppercase tracking-widest text-secondary-fixed">
             Hỗ Trợ Khách Hàng
@@ -81,6 +94,7 @@ export default function Footer() {
           </ul>
         </div>
 
+        {/* Cột 4: Địa chỉ Showroom / Boutique */}
         <div className="space-y-3">
           <h4 className="text-label-md uppercase tracking-widest text-secondary-fixed">
             Hệ Thống Boutique
@@ -93,6 +107,7 @@ export default function Footer() {
         </div>
       </div>
 
+      {/* === PHẦN BẢN QUYỀN & PHƯƠNG THỨC THANH TOÁN === */}
       <div className="border-t border-tertiary-container py-5 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-body-sm text-outline">
           <p>© 2026 NMEN Menswear — Đồ án Tốt nghiệp K22 CNTT.</p>

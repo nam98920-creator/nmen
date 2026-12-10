@@ -1,3 +1,14 @@
+/**
+ * Tên file: components/Header.jsx
+ * Phân hệ: Component dùng chung / Thanh đầu trang & Điều hướng Storefront
+ * Màn hình tương ứng trong báo cáo ĐATN: Header cố định trên toàn bộ các trang Khách hàng (`app/(store)/layout.jsx`)
+ * Vai trò chính:
+ *   - Thanh thông báo khuyến mãi miễn phí vận chuyển & tra cứu đơn hàng.
+ *   - Menu điều hướng danh mục sản phẩm, Lookbook, Tin tức & Liên hệ (Desktop + Mobile Drawer).
+ *   - Thanh tìm kiếm sản phẩm theo từ khóa (điều hướng tới `/products?search=...`).
+ *   - Hiển thị số lượng sản phẩm Yêu thích (`wishlistIds`), số lượng Giỏ hàng (`totalItems`) và trạng thái tài khoản khách hàng.
+ * Context sử dụng: `useAuth` (`@/contexts/AuthContext`), `useCart` (`@/contexts/CartContext`).
+ */
 'use client';
 
 import { Suspense, useState } from 'react';
@@ -6,6 +17,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 
+/** Danh sách các liên kết điều hướng chính trên Header (category=null cho các trang không lọc danh mục) */
 const NAV_LINKS = [
   { href: '/products', category: '', label: 'Sản Phẩm' },
   { href: '/products?category=ao-so-mi', category: 'ao-so-mi', label: 'Áo Sơ Mi' },
@@ -16,6 +28,7 @@ const NAV_LINKS = [
   { href: '/posts', category: null, label: 'Tin Tức & Liên Hệ' },
 ];
 
+/** Kiểm tra một mục menu có đang khớp với URL (`pathname` và query `category`) hiện tại hay không */
 function checkNavActive(item, pathname, currentCategory) {
   if (item.category !== null) {
     if (item.category === '') {
@@ -26,20 +39,21 @@ function checkNavActive(item, pathname, currentCategory) {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
+/** Menu điều hướng trên màn hình lớn (tách riêng để bọc trong Suspense vì dùng `useSearchParams`) */
 function DesktopNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentCategory = searchParams.get('category') || '';
 
   return (
-    <nav className="hidden xl:flex items-center space-x-6">
+    <nav className="hidden xl:flex items-center gap-5 2xl:gap-6">
       {NAV_LINKS.map((item) => {
         const isActive = checkNavActive(item, pathname, currentCategory);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`text-body-md pb-1 transition-colors gold-accent-hover ${
+            className={`whitespace-nowrap text-body-md pb-1 transition-colors gold-accent-hover ${
               isActive
                 ? 'text-primary font-semibold border-b-2 border-primary'
                 : 'text-on-surface-variant hover:text-primary'
@@ -53,6 +67,7 @@ function DesktopNav() {
   );
 }
 
+/** Menu điều hướng dạng lưới 2 cột bên trong ngăn kéo Mobile (tự đóng drawer khi bấm chọn link) */
 function MobileNav({ onClose }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -83,12 +98,17 @@ function MobileNav({ onClose }) {
 
 export default function Header() {
   const router = useRouter();
+  // Thông tin khách hàng, mảng ID yêu thích và hàm đăng xuất từ AuthContext
   const { user, wishlistIds, logout } = useAuth();
+  // Tổng số lượng sản phẩm trong giỏ hàng từ CartContext
   const { totalItems } = useCart();
 
+  // Từ khóa tìm kiếm nhập trên thanh search
   const [keyword, setKeyword] = useState('');
+  // Trạng thái đóng/mở menu ngăn kéo trên thiết bị di động
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  /** Xử lý submit form tìm kiếm: điều hướng sang `/products` kèm query `search` nếu có từ khóa */
   function handleSearchSubmit(e) {
     e.preventDefault();
     const trimmed = keyword.trim();
@@ -102,6 +122,7 @@ export default function Header() {
 
   return (
     <>
+      {/* === PHẦN THANH THÔNG BÁO ĐẦU TRANG (TOP ANNOUNCEMENT BAR) === */}
       {/* Top Announcement Bar */}
       <div className="bg-primary-container text-surface border-b border-tertiary-container text-body-sm py-2 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5">
@@ -125,13 +146,14 @@ export default function Header() {
         </div>
       </div>
 
+      {/* === PHẦN HEADER CHÍNH (LOGO, MENU, TÌM KIẾM, YÊU THÍCH, GIỎ HÀNG, TÀI KHOẢN) === */}
       {/* Main Sticky Header */}
       <header className="bg-surface/95 backdrop-blur-md text-primary top-0 sticky z-50 border-b border-surface-variant shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-6 2xl:gap-8 shrink-0">
             <Link
               href="/"
-              className="text-headline-sm font-headline-sm tracking-[0.22em] uppercase text-primary font-semibold"
+              className="whitespace-nowrap shrink-0 text-headline-sm font-headline-sm tracking-[0.22em] uppercase text-primary font-semibold"
             >
               NMEN
             </Link>
@@ -141,9 +163,9 @@ export default function Header() {
             </Suspense>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
             {/* Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-56 lg:w-64">
+            <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-44 xl:w-48 2xl:w-60">
               <input
                 type="text"
                 value={keyword}
@@ -189,21 +211,21 @@ export default function Header() {
             </Link>
 
             {/* User Action */}
-            <div className="hidden sm:flex items-center gap-3 pl-3 border-l border-surface-variant">
+            <div className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-surface-variant shrink-0">
               {user ? (
                 <>
                   <Link
                     href="/profile"
-                    className="flex items-center gap-1.5 text-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors"
+                    className="flex items-center gap-1.5 whitespace-nowrap text-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors"
                   >
                     <span className="material-symbols-outlined text-[18px]">person</span>
-                    <span className="max-w-[110px] truncate">{user.full_name}</span>
+                    <span className="max-w-[96px] 2xl:max-w-[120px] truncate">{user.full_name}</span>
                   </Link>
                   <button
                     type="button"
                     onClick={logout}
                     title="Đăng xuất"
-                    className="text-outline hover:text-error transition-colors p-1"
+                    className="text-outline hover:text-error transition-colors p-1 shrink-0"
                   >
                     <span className="material-symbols-outlined text-[18px]">logout</span>
                   </button>
@@ -211,7 +233,7 @@ export default function Header() {
               ) : (
                 <Link
                   href="/login"
-                  className="flex items-center space-x-1.5 text-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors"
+                  className="flex items-center space-x-1.5 whitespace-nowrap text-label-md uppercase tracking-wider text-primary hover:text-secondary transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]">person</span>
                   <span>Đăng nhập</span>
@@ -233,6 +255,7 @@ export default function Header() {
           </div>
         </div>
 
+        {/* === PHẦN NGĂN KÉO MENU MOBILE (MOBILE DRAWER) === */}
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="xl:hidden border-t border-surface-variant bg-surface px-4 py-4 space-y-3">

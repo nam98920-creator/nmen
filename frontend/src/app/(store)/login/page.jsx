@@ -1,5 +1,19 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/login/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /login
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 06/14 — Đăng nhập & Đăng ký Thành viên
+ * API Back-end sử dụng (qua AuthContext):
+ *   - POST /api/auth/login: Đăng nhập tài khoản khách hàng (lưu JWT trong HttpOnly Cookie)
+ *   - POST /api/auth/register: Đăng ký tài khoản khách hàng mới
+ * Chức năng chính:
+ *   - Chuyển đổi giữa 2 tab Đăng Nhập và Đăng Ký Thành Viên
+ *   - Kiểm tra độ dài mật khẩu (>= 8 ký tự), khớp mật khẩu xác nhận trước khi gửi đăng ký
+ *   - Ngăn chặn lỗ hổng Open Redirect và không cho chuyển hướng sang /admin bằng hàm getSafeRedirectTarget()
+ */
+
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -26,6 +40,7 @@ function LoginContent() {
   const { user, login, register } = useAuth();
   const { showToast } = useToast();
 
+  // State chuyển tab login/register, trạng thái gửi form và thông báo lỗi
   const [tab, setTab] = useState('login');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -42,12 +57,14 @@ function LoginContent() {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
 
+  // Nếu khách hàng đã đăng nhập thì tự động điều hướng về trang đích an toàn
   useEffect(() => {
     if (user) {
       router.replace(getSafeRedirectTarget(redirectTo));
     }
   }, [user, redirectTo, router]);
 
+  // Xử lý submit form Đăng nhập khách hàng
   async function handleLoginSubmit(e) {
     e.preventDefault();
     setErrorMsg('');
@@ -63,6 +80,7 @@ function LoginContent() {
     }
   }
 
+  // Xử lý submit form Đăng ký tài khoản thành viên mới
   async function handleRegisterSubmit(e) {
     e.preventDefault();
     setErrorMsg('');
@@ -97,6 +115,7 @@ function LoginContent() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
       <div className="grid grid-cols-1 lg:grid-cols-12 bg-surface-container-lowest border border-surface-variant rounded-xl overflow-hidden shadow-sm">
+        {/* === CỘT GIỚI THIỆU & TÀI KHOẢN DEMO === */}
         {/* Cột giới thiệu bên trái */}
         <div className="lg:col-span-5 bg-primary-container text-surface p-8 sm:p-10 flex flex-col justify-between">
           <div className="space-y-4">
@@ -123,8 +142,10 @@ function LoginContent() {
           </div>
         </div>
 
+        {/* === CỘT FORM ĐĂNG NHẬP / ĐĂNG KÝ === */}
         {/* Cột Form bên phải */}
         <div className="lg:col-span-7 p-8 sm:p-10">
+          {/* === THANH CHUYỂN TAB ĐĂNG NHẬP / ĐĂNG KÝ === */}
           {/* Tabs */}
           <div className="flex border-b border-surface-variant mb-6">
             <button
@@ -165,6 +186,7 @@ function LoginContent() {
 
           {tab === 'login' ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
+              {/* === FORM ĐĂNG NHẬP KHÁCH HÀNG === */}
               <div>
                 <label className="block text-body-sm font-medium text-primary mb-1.5">
                   Email đăng nhập
@@ -214,6 +236,7 @@ function LoginContent() {
             </form>
           ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              {/* === FORM ĐĂNG KÝ THÀNH VIÊN MỚI === */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-body-sm font-medium text-primary mb-1">
@@ -321,6 +344,7 @@ function LoginContent() {
   );
 }
 
+// Export trang chính bọc Suspense để sử dụng useSearchParams an toàn
 export default function LoginPage() {
   return (
     <Suspense fallback={<div className="py-16 text-center text-outline">Đang tải...</div>}>

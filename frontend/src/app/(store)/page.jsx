@@ -1,3 +1,15 @@
+/**
+ * Tên file: app/(store)/page.jsx
+ * Phân hệ: Trang Khách hàng / Trang chủ Storefront
+ * Route URL: /
+ * Màn hình tương ứng trong báo cáo ĐATN: Màn hình Trang chủ (Landing / Home Page)
+ * Vai trò chính:
+ *   - Tải song song dữ liệu Banner, Voucher công khai, Danh mục gốc, Sản phẩm bán chạy/mới nhất và Bài viết cẩm nang.
+ *   - Hiển thị 6 khối nội dung: Hero Editorial, Đặc quyền Voucher (cho phép sao chép mã), Danh mục nổi bật, Sản phẩm bán chạy, Hàng mới về, và Cẩm nang phối đồ.
+ * API & Context sử dụng:
+ *   - GET /api/banners, GET /api/vouchers/public, GET /api/categories, GET /api/products/featured, GET /api/posts?limit=3
+ *   - `useToast` (`@/contexts/ToastContext`), component `ProductCard`.
+ */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -8,14 +20,22 @@ import { useToast } from '@/contexts/ToastContext';
 
 export default function HomePage() {
   const { showToast } = useToast();
+  // Trạng thái đang tải dữ liệu trang chủ (hiển thị skeleton cho phần sản phẩm)
   const [loading, setLoading] = useState(true);
+  // Danh sách banner quảng cáo từ CMS
   const [banners, setBanners] = useState([]);
+  // Danh sách mã giảm giá công khai còn hiệu lực
   const [vouchers, setVouchers] = useState([]);
+  // Danh sách danh mục cấp cha (parent_id === null)
   const [categories, setCategories] = useState([]);
+  // Danh sách sản phẩm bán chạy nhất
   const [bestSellers, setBestSellers] = useState([]);
+  // Danh sách sản phẩm mới ra mắt
   const [newest, setNewest] = useState([]);
+  // Danh sách 3 bài viết cẩm nang mới nhất
   const [posts, setPosts] = useState([]);
 
+  // Gọi đồng thời 5 API bằng Promise.all khi trang chủ được mount
   useEffect(() => {
     async function loadHomeData() {
       try {
@@ -28,6 +48,7 @@ export default function HomePage() {
         ]);
         setBanners(bannerRes.data || []);
         setVouchers(voucherRes.data || []);
+        // Chỉ lấy danh mục cấp 1 để hiển thị lưới danh mục nổi bật trên trang chủ
         setCategories((catRes.data || []).filter((c) => !c.parent_id));
         setBestSellers((featuredRes.data && featuredRes.data.bestSellers) || []);
         setNewest((featuredRes.data && featuredRes.data.newest) || []);
@@ -41,6 +62,7 @@ export default function HomePage() {
     loadHomeData();
   }, [showToast]);
 
+  /** Sao chép mã voucher vào clipboard và hiển thị thông báo toast */
   function handleCopyVoucher(code) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code);
@@ -48,11 +70,13 @@ export default function HomePage() {
     showToast(`Đã sao chép mã giảm giá: ${code}`);
   }
 
+  // Ưu tiên chọn banner có vị trí `home_main` hoặc `hero`; nếu không có thì lấy banner đầu tiên
   const heroBanner =
     banners.find((b) => b.position === 'home_main' || b.position === 'hero') || banners[0];
 
   return (
     <div>
+      {/* === PHẦN 1: HERO EDITORIAL & CHỈ SỐ THƯƠNG HIỆU === */}
       {/* 1. Hero Editorial Section */}
       <section className="relative bg-surface-container-low border-b border-surface-variant overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -139,6 +163,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* === PHẦN 2: VOUCHER & ƯU ĐÃI MUA SẮM THÁNG NÀY === */}
       {/* 2. Voucher & Privilege Ribbon */}
       {vouchers.length > 0 && (
         <section className="py-12 bg-surface border-b border-surface-variant">
@@ -199,6 +224,7 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* === PHẦN 3: DANH MỤC THỜI TRANG NAM NỔI BẬT === */}
       {/* 3. Danh Mục Nổi Bật */}
       {categories.length > 0 && (
         <section className="py-14 bg-surface-container-low border-b border-surface-variant">
@@ -246,6 +272,7 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* === PHẦN 4: SẢN PHẨM BÁN CHẠY NHẤT === */}
       {/* 4. Sản Phẩm Bán Chạy */}
       <section className="py-14 bg-surface border-b border-surface-variant">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -283,6 +310,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* === PHẦN 5: THIẾT KẾ MỚI RA MẮT === */}
       {/* 5. Hàng Mới Về */}
       <section className="py-14 bg-surface-container-low border-b border-surface-variant">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -312,6 +340,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* === PHẦN 6: TIN TỨC & CẨM NANG PHỐI ĐỒ QUÝ ÔNG === */}
       {/* 6. Tin Tức & Cẩm Nang Phối Đồ */}
       {posts.length > 0 && (
         <section className="py-14 bg-surface">

@@ -1,5 +1,22 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/admin/orders/page.jsx
+ * Phân hệ: Phân hệ Quản trị Admin
+ * Route URL: /admin/orders
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 13/14 — Admin: Quản lý Đơn hàng, Thanh toán & Mã giảm giá Voucher
+ * API Back-end sử dụng:
+ *   - GET /api/admin/orders & GET /api/admin/orders/:id: Lấy danh sách đơn hàng (lọc trạng thái, tìm kiếm) và chi tiết đơn
+ *   - PATCH /api/admin/orders/:id/status: Chuyển trạng thái đơn hàng hợp lệ (pending -> confirmed -> shipping -> completed | cancelled, hoàn kho khi hủy)
+ *   - PATCH /api/admin/orders/:id/payment: Cập nhật trạng thái thanh toán (unpaid | paid | refunded)
+ *   - GET / POST / PUT / DELETE /api/admin/vouchers(/:id): Quản lý mã giảm giá Voucher
+ * Chức năng chính:
+ *   - Chuyển đổi 2 tab Đơn hàng và Mã giảm giá Voucher
+ *   - Tìm kiếm đơn hàng theo mã đơn/tên/SĐT, lọc theo trạng thái đơn
+ *   - Xem chi tiết đơn hàng, chuyển trạng thái đơn theo luồng NEXT_STATUSES và xác nhận thanh toán qua Modal
+ *   - Tạo, chỉnh sửa, xóa mã giảm giá Voucher qua Modal
+ */
+
 import { useEffect, useState, useCallback } from 'react';
 import {
   fetchApi,
@@ -12,6 +29,7 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import Modal from '@/components/Modal';
 
+// Bản đồ luồng chuyển trạng thái đơn hàng hợp lệ từ trạng thái hiện tại
 const NEXT_STATUSES = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
@@ -20,6 +38,7 @@ const NEXT_STATUSES = {
   cancelled: [],
 };
 
+// Giá trị khởi tạo mặc định cho form Tạo/Sửa Voucher
 const EMPTY_VOUCHER = {
   code: '',
   description: '',
@@ -35,6 +54,7 @@ const EMPTY_VOUCHER = {
 
 export default function AdminOrdersPage() {
   const { showToast } = useToast();
+  // State chuyển tab (orders | vouchers), danh sách đơn hàng, bộ lọc tìm kiếm và danh sách voucher
   const [tab, setTab] = useState('orders');
 
   const [orders, setOrders] = useState([]);
@@ -51,6 +71,7 @@ export default function AdminOrdersPage() {
   const [editingVoucherId, setEditingVoucherId] = useState(null);
   const [voucherForm, setVoucherForm] = useState(EMPTY_VOUCHER);
 
+  // Tải song song danh sách đơn hàng (theo bộ lọc status/search) và danh sách mã giảm giá Voucher
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -75,6 +96,7 @@ export default function AdminOrdersPage() {
     loadData();
   }, [loadData]);
 
+  // Mở Modal xem chi tiết đơn hàng (bao gồm items và bản ghi Payment)
   async function openOrderDetail(orderId) {
     try {
       const res = await fetchApi(`/api/admin/orders/${orderId}`);
@@ -84,6 +106,7 @@ export default function AdminOrdersPage() {
     }
   }
 
+  // Chuyển trạng thái đơn hàng (nếu chuyển sang cancelled Back-end sẽ hoàn tồn kho SKU và ghi thông báo)
   async function handleChangeOrderStatus(orderId, nextStatus) {
     try {
       await fetchApi(`/api/admin/orders/${orderId}/status`, {
@@ -103,6 +126,7 @@ export default function AdminOrdersPage() {
     }
   }
 
+  // Cập nhật trạng thái thanh toán (Chưa thanh toán / Đã thanh toán / Hoàn tiền) cho đơn hàng
   async function handleChangePaymentStatus(orderId, nextPayStatus) {
     try {
       await fetchApi(`/api/admin/orders/${orderId}/payment`, {
@@ -120,12 +144,14 @@ export default function AdminOrdersPage() {
   }
 
   // --- CRUD VOUCHER ---
+  // Mở Modal tạo mã giảm giá Voucher mới
   function openCreateVoucher() {
     setEditingVoucherId(null);
     setVoucherForm(EMPTY_VOUCHER);
     setVoucherModalOpen(true);
   }
 
+  // Mở Modal chỉnh sửa Voucher và nạp dữ liệu hiện tại vào form
   function openEditVoucher(v) {
     setEditingVoucherId(v._id);
     setVoucherForm({
@@ -143,6 +169,7 @@ export default function AdminOrdersPage() {
     setVoucherModalOpen(true);
   }
 
+  // Lưu mã giảm giá Voucher (POST tạo mới hoặc PUT cập nhật)
   async function handleSaveVoucher(e) {
     e.preventDefault();
     try {
@@ -172,6 +199,7 @@ export default function AdminOrdersPage() {
     }
   }
 
+  // Xóa mã giảm giá Voucher theo ID
   async function handleDeleteVoucher(id) {
     try {
       await fetchApi(`/api/admin/vouchers/${id}`, { method: 'DELETE' });
@@ -184,6 +212,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-6">
+      {/* === HEADER QUẢN LÝ ĐƠN HÀNG & MÃ GIẢM GIÁ === */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface-variant pb-4">
         <div>
           <span className="text-label-md uppercase tracking-widest text-secondary">
@@ -204,6 +233,7 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
+      {/* === THANH CHUYỂN TAB & BỘ LỌC ĐƠN HÀNG === */}
       {/* Tabs & Filter */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex gap-2">
@@ -256,6 +286,7 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
+      {/* === BẢNG DANH SÁCH ĐƠN HÀNG === */}
       {/* Bảng Đơn hàng */}
       {tab === 'orders' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
@@ -327,6 +358,7 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
+      {/* === BẢNG DANH SÁCH MÃ GIẢM GIÁ VOUCHER === */}
       {/* Bảng Voucher */}
       {tab === 'vouchers' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
@@ -395,6 +427,7 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
+      {/* === MODAL CHI TIẾT ĐƠN HÀNG, CHUYỂN TRẠNG THÁI & XÁC NHẬN THANH TOÁN === */}
       {/* Modal Chi tiết & Xử lý Đơn hàng */}
       <Modal
         open={Boolean(selectedOrder)}
@@ -509,6 +542,7 @@ export default function AdminOrdersPage() {
         )}
       </Modal>
 
+      {/* === MODAL TẠO / CHỈNH SỬA MÃ GIẢM GIÁ VOUCHER === */}
       {/* Modal Tạo / Sửa Voucher */}
       <Modal
         open={voucherModalOpen}

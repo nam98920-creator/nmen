@@ -1,5 +1,18 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/cart/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /cart
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 05/14 — Giỏ hàng Trực tuyến
+ * API Back-end sử dụng:
+ *   - POST /api/cart/validate: Kiểm tra lại đơn giá, trạng thái bán và số lượng tồn kho mới nhất của từng biến thể SKU trong MongoDB trước khi chuyển sang thanh toán
+ * Chức năng chính:
+ *   - Hiển thị danh sách mặt hàng trong giỏ (CartContext + localStorage), tăng/giảm số lượng, xóa từng dòng
+ *   - Tính tạm tính, phí vận chuyển dự kiến (miễn phí khi đạt ngưỡng FREE_SHIPPING_THRESHOLD) và tổng tạm tính
+ *   - Đồng bộ lại giỏ hàng từ Back-end khi bấm "Tiến Hành Đặt Hàng" và chuyển hướng tới /checkout (hoặc /login?redirect=/checkout nếu chưa đăng nhập)
+ */
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,12 +32,15 @@ export default function CartPage() {
   const { user } = useAuth();
   const { items, subTotal, updateQuantity, removeItem, syncItems } = useCart();
   const { showToast } = useToast();
+  // Trạng thái đang gọi API kiểm tra tồn kho và đơn giá
   const [validating, setValidating] = useState(false);
 
+  // Tính phí vận chuyển dự kiến và tổng tiền tạm tính
   const shippingFee =
     subTotal >= FREE_SHIPPING_THRESHOLD || subTotal === 0 ? 0 : DEFAULT_SHIPPING_FEE;
   const estimatedTotal = subTotal + shippingFee;
 
+  // Kiểm tra tồn kho/giá mới nhất từ Back-end trước khi chuyển sang bước Đặt hàng (/checkout)
   async function handleProceedCheckout() {
     if (items.length === 0) return;
 
@@ -68,6 +84,7 @@ export default function CartPage() {
         if (validList.length === 0) return;
       }
 
+      // Chưa đăng nhập -> yêu cầu đăng nhập và giữ redirect=/checkout
       if (!user) {
         showToast('Vui lòng đăng nhập để tiến hành đặt hàng', 'info');
         router.push('/login?redirect=/checkout');
@@ -84,6 +101,7 @@ export default function CartPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      {/* === TIÊU ĐỀ TRANG GIỎ HÀNG === */}
       <div className="border-b border-surface-variant pb-5 mb-8">
         <span className="text-label-md uppercase tracking-widest text-secondary">Shopping Bag</span>
         <h1 className="text-headline-lg font-headline-lg text-primary mt-1">
@@ -93,6 +111,7 @@ export default function CartPage() {
 
       {items.length === 0 ? (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-14 text-center space-y-4">
+          {/* === TRẠNG THÁI GIỎ HÀNG TRỐNG === */}
           <span className="material-symbols-outlined text-[52px] text-outline">shopping_bag</span>
           <h2 className="text-title-lg text-primary">Giỏ hàng đang trống</h2>
           <p className="text-body-sm text-outline">
@@ -107,6 +126,7 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* === DANH SÁCH SẢN PHẨM TRONG GIỎ === */}
           {/* Danh sách sản phẩm trong giỏ */}
           <div className="lg:col-span-8 space-y-4">
             {items.map((item) => (
@@ -178,6 +198,7 @@ export default function CartPage() {
             ))}
           </div>
 
+          {/* === TÓM TẮT ĐƠN HÀNG & NÚT ĐẶT HÀNG === */}
           {/* Tóm tắt đơn hàng */}
           <div className="lg:col-span-4">
             <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-5 sticky top-28">

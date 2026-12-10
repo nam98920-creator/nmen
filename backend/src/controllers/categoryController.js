@@ -1,7 +1,39 @@
+/**
+ * @file categoryController.js
+ * @description Phân hệ: Controller Quản lý Danh mục sản phẩm (Category Controller).
+ *
+ * Vai trò chính:
+ * - Cung cấp danh sách danh mục đang hiển thị kèm số lượng sản phẩm cho Storefront.
+ * - Xem chi tiết danh mục theo `slug` kèm các danh mục con trực thuộc.
+ * - Cung cấp đầy đủ CRUD quản lý danh mục phân cấp cha-con (2 cấp) cho Admin CMS, có kiểm tra chống vòng lặp cha-con và bảo vệ toàn vẹn dữ liệu khi xóa.
+ *
+ * Collection sử dụng:
+ * - `Category` (`categories`): thông tin danh mục, `parent_id`, `slug`, `sort_order`, `status`.
+ * - `Product` (`products`): đếm số lượng sản phẩm theo `category_id` và kiểm tra ràng buộc trước khi xóa danh mục.
+ *
+ * Màn hình / Route liên quan:
+ * - Storefront (Header Menu, Trang Danh mục/Sản phẩm): `/api/categories`, `/api/categories/:slug`
+ * - Admin CMS (`/admin/categories`): `/api/admin/categories`, `/api/admin/categories/:id`
+ *
+ * Danh sách hàm export:
+ * - `getCategories`: Lấy danh sách danh mục hoạt động kèm `product_count` (Public)
+ * - `getCategoryBySlug`: Lấy chi tiết danh mục và danh mục con theo slug (Public)
+ * - `adminGetCategories`: Lấy toàn bộ danh mục (kể cả ẩn) cho Admin (Admin)
+ * - `adminCreateCategory`: Tạo mới danh mục (Admin + CSRF)
+ * - `adminUpdateCategory`: Cập nhật danh mục & chống vòng lặp cha-con (Admin + CSRF)
+ * - `adminDeleteCategory`: Xóa danh mục có kiểm tra ràng buộc danh mục con & sản phẩm (Admin + CSRF)
+ */
+
 const mongoose = require('mongoose');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
 
+/**
+ * Helper chuyển chuỗi tiếng Việt có dấu thành đường dẫn URL thân thiện (slug).
+ *
+ * @param {string} text - Chuỗi đầu vào (tên hoặc slug thô).
+ * @returns {string} Chuỗi slug chữ thường, chỉ gồm `a-z`, `0-9` và dấu gạch nối `-`.
+ */
 function makeSlug(text) {
   return String(text || '')
     .normalize('NFD')
@@ -15,10 +47,19 @@ function makeSlug(text) {
 }
 
 /**
- * GET /api/categories
+ * Lấy danh sách danh mục đang hoạt động cho Storefront kèm số lượng sản phẩm.
+ *
+ * - Route: `GET /api/categories`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào: Không yêu cầu tham số
+ * - Luồng xử lý:
+ *   1. Lấy tất cả `Category` có `status: 'active'`, sắp xếp theo `sort_order` tăng dần.
+ *   2. Lấy danh sách `Product` không bị ẩn (`status: { $ne: 'hidden' }`) để đếm số lượng theo `category_id`.
+ *   3. Gắn thêm trường `product_count` vào từng danh mục trả về.
  */
 async function getCategories(req, res, next) {
   try {
+    // === 1. TRUY VẤN DANH MỤC ACTIVE & SẢN PHẨM HIỂN THỊ ===
     const categories = await Category.find({ status: 'active' })
       .sort({ sort_order: 1, created_at: 1 })
       .lean();
@@ -27,6 +68,7 @@ async function getCategories(req, res, next) {
       .select('category_id')
       .lean();
 
+    // === 2. GOM NHÓM ĐẾM SỐ SẢN PHẨM THEO CATEGORY_ID ===
     const countMap = {};
     for (const p of products) {
       const cid = String(p.category_id);
@@ -49,7 +91,15 @@ async function getCategories(req, res, next) {
 }
 
 /**
- * GET /api/categories/:slug
+ * Lấy thông tin chi tiết một danh mục theo `slug` cùng các danh mục con trực thuộc.
+ *
+ * - Route: `GET /api/categories/:slug`
+ * - Quyền truy cập: Công khai (Public)
+ * - Đầu vào (`req.params`): `{ slug }`
+ * - Luồng xử lý:
+ *   1. Tìm danh mục theo `slug` với `status: 'active'` (trả 404 nếu không có).
+ *   2. Truy vấn thêm các danh mục con có `parent_id = category._id` và `status: 'active'`.
+ *   3. Trả về đối tượng danh mục kèm mảng `children`.
  */
 async function getCategoryBySlug(req, res, next) {
   try {
@@ -74,7 +124,14 @@ async function getCategoryBySlug(req, res, next) {
 }
 
 /**
- * GET /api/admin/categories
+ * Lấy toàn bộ danh mục (bao gồm danh mục ẩn) phục vụ màn hình Quản trị.
+ *
+ * - Route: `GET /api/admin/categories`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`)
+ * - Đầu vào: Không yêu cầu tham số
+ * - Luồng xử lý:
+ *   1. Truy vấn song song toàn bộ `Category` (populate `parent_id`) và toàn bộ `Product` (`category_id`).
+ *   2. Tính `product_count` cho từng danh mục để Admin biết danh mục nào đang có sản phẩm.
  */
 async function adminGetCategories(req, res, next) {
   try {
@@ -105,10 +162,20 @@ async function adminGetCategories(req, res, next) {
 }
 
 /**
- * POST /api/admin/categories
+ * Tạo mới một danh mục sản phẩm (hỗ trợ danh mục gốc hoặc danh mục con).
+ *
+ * - Route: `POST /api/admin/categories`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.body`): `{ parent_id?, name, slug?, description?, image_url?, sort_order?, status? }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `name` không rỗng, tự sinh `slug` từ `name` nếu không truyền `slug`.
+ *   2. Kiểm tra tính duy nhất của `slug` trong collection `Category`.
+ *   3. Nếu có `parent_id`, kiểm tra `mongoose.isValidObjectId` (chống NoSQL Injection/CastError) và xác nhận danh mục cha tồn tại trong DB.
+ *   4. Lưu document mới với trạng thái hợp lệ (`active` hoặc `hidden`).
  */
 async function adminCreateCategory(req, res, next) {
   try {
+    // === 1. VALIDATE TÊN & TẠO SLUG DUY NHẤT ===
     const { parent_id, name, slug, description, image_url, sort_order, status } = req.body || {};
 
     if (typeof name !== 'string' || !name.trim()) {
@@ -125,6 +192,7 @@ async function adminCreateCategory(req, res, next) {
       return res.status(400).json({ success: false, message: 'Đường dẫn slug danh mục đã tồn tại' });
     }
 
+    // === 2. KIỂM TRA DANH MỤC CHA (NẾU CÓ) VỚI VALIDATION OBJECTID ===
     let validParentId = null;
     if (parent_id) {
       if (!mongoose.isValidObjectId(parent_id)) {
@@ -158,10 +226,22 @@ async function adminCreateCategory(req, res, next) {
 }
 
 /**
- * PUT /api/admin/categories/:id
+ * Cập nhật thông tin danh mục theo ID (có kiểm tra chống vòng lặp cha-con).
+ *
+ * - Route: `PUT /api/admin/categories/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào:
+ *   - `req.params`: `{ id }`
+ *   - `req.body`: `{ parent_id?, name?, slug?, description?, image_url?, sort_order?, status? }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra tính hợp lệ của `id` bằng `mongoose.isValidObjectId` và tìm danh mục hiện tại.
+ *   2. Nếu cập nhật `parent_id`: kiểm tra `ObjectId` hợp lệ, không được chọn chính mình làm cha và không được chọn danh mục con của mình làm cha (tránh vòng lặp vô hạn).
+ *   3. Nếu đổi `slug`: tạo slug sạch và kiểm tra trùng với các danh mục khác (`_id: { $ne: id }`).
+ *   4. Cập nhật các trường cho phép và lưu xuống MongoDB.
  */
 async function adminUpdateCategory(req, res, next) {
   try {
+    // === 1. KIỂM TRA OBJECTID & TÌM DANH MỤC ===
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ success: false, message: 'ID danh mục không hợp lệ' });
@@ -172,6 +252,7 @@ async function adminUpdateCategory(req, res, next) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy danh mục' });
     }
 
+    // === 2. CẬP NHẬT DANH MỤC CHA & CHỐNG TẠO VÒNG LẶP CHA-CON ===
     const { parent_id, name, slug, description, image_url, sort_order, status } = req.body || {};
 
     if (parent_id !== undefined) {
@@ -195,6 +276,7 @@ async function adminUpdateCategory(req, res, next) {
       }
     }
 
+    // === 3. CẬP NHẬT TÊN, SLUG (CHECK TRÙNG) & CÁC TRƯỜNG CÒN LẠI ===
     if (typeof name === 'string' && name.trim()) {
       category.name = name.trim();
     }
@@ -233,7 +315,15 @@ async function adminUpdateCategory(req, res, next) {
 }
 
 /**
- * DELETE /api/admin/categories/:id
+ * Xóa danh mục theo ID (chặn xóa nếu còn danh mục con hoặc sản phẩm trực thuộc).
+ *
+ * - Route: `DELETE /api/admin/categories/:id`
+ * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
+ * - Đầu vào (`req.params`): `{ id }`
+ * - Luồng xử lý:
+ *   1. Kiểm tra `ObjectId` hợp lệ.
+ *   2. Kiểm tra xem danh mục có đang chứa danh mục con (`parent_id: id`) hoặc sản phẩm (`category_id: id`) hay không; nếu có thì từ chối xóa (400) để giữ toàn vẹn dữ liệu.
+ *   3. Thực hiện `findByIdAndDelete` và trả 404 nếu không tìm thấy.
  */
 async function adminDeleteCategory(req, res, next) {
   try {
@@ -242,6 +332,7 @@ async function adminDeleteCategory(req, res, next) {
       return res.status(400).json({ success: false, message: 'ID danh mục không hợp lệ' });
     }
 
+    // === RÀNG BUỘC TOÀN VẸN: KHÔNG XÓA KHI CÒN DANH MỤC CON HOẶC SẢN PHẨM ===
     const hasChild = await Category.findOne({ parent_id: id });
     if (hasChild) {
       return res.status(400).json({

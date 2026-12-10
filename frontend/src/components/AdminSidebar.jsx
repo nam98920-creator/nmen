@@ -1,3 +1,12 @@
+/**
+ * Tên file: components/AdminSidebar.jsx
+ * Phân hệ: Component dùng chung / Thanh điều hướng Quản trị (Admin CMS)
+ * Màn hình tương ứng trong báo cáo ĐATN: Layout chung cho các trang quản trị (/admin, /admin/products, /admin/orders, /admin/users)
+ * Vai trò chính:
+ *   - Hiển thị menu điều hướng giữa 4 nhóm chức năng quản trị và liên kết quay về Storefront.
+ *   - Hiển thị tên & email đã che bớt (`maskEmail`) của Quản trị viên đang đăng nhập cùng nút Đăng xuất.
+ * Context sử dụng: `useAdminAuth` (từ `@/contexts/AdminAuthContext`).
+ */
 'use client';
 
 import Link from 'next/link';
@@ -12,6 +21,7 @@ function maskEmail(email) {
   return `${visible}***@${domain}`;
 }
 
+/** Danh sách các mục menu chính trong phân hệ Admin CMS */
 const ADMIN_MENU = [
   { href: '/admin', label: 'Tổng quan & Thống kê', icon: 'dashboard' },
   { href: '/admin/products', label: 'Danh mục, SP & SKU', icon: 'inventory_2' },
@@ -20,11 +30,14 @@ const ADMIN_MENU = [
 ];
 
 export default function AdminSidebar() {
+  // Lấy đường dẫn hiện tại để đánh dấu mục menu đang active
   const pathname = usePathname();
+  // Lấy thông tin Admin đang đăng nhập và hàm đăng xuất riêng của phân hệ Admin
   const { admin, logoutAdmin } = useAdminAuth();
 
   return (
     <aside className="w-full lg:w-64 shrink-0 bg-surface-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between">
+      {/* === PHẦN LOGO & MENU ĐIỀU HƯỚNG ADMIN === */}
       <div className="p-5 space-y-6">
         <div className="flex items-center justify-between">
           <Link href="/admin" className="text-title-lg font-bold text-primary tracking-wider">
@@ -64,6 +77,7 @@ export default function AdminSidebar() {
         </nav>
       </div>
 
+      {/* === PHẦN THÔNG TIN QUẢN TRỊ VIÊN & NÚT ĐĂNG XUẤT === */}
       <div className="hidden lg:flex p-5 border-t border-outline-variant items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-body-sm font-semibold text-primary truncate">

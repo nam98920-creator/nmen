@@ -1,5 +1,20 @@
 'use client';
 
+/**
+ * Tên file: frontend/src/app/(store)/products/[slug]/page.jsx
+ * Phân hệ: Trang Khách hàng (Storefront)
+ * Route URL: /products/[slug]
+ * Màn hình tương ứng trong 14 màn hình ĐATN: Màn hình 04/14 — Chi tiết Sản phẩm & Chọn biến thể SKU
+ * API Back-end sử dụng:
+ *   - GET /api/products/:slug: Lấy chi tiết sản phẩm, danh sách biến thể SKU, đánh giá khách hàng và sản phẩm liên quan
+ *   - POST /api/wishlist/toggle (qua AuthContext.toggleWishlist): Thêm hoặc bỏ sản phẩm khỏi danh sách yêu thích
+ * Chức năng chính:
+ *   - Hiển thị thư viện ảnh sản phẩm và cập nhật ảnh theo biến thể màu sắc được chọn
+ *   - Chọn cặp biến thể Màu sắc + Kích cỡ -> xác định đúng mã SKU, đơn giá và số lượng tồn kho (stock)
+ *   - Chặn vượt quá tồn kho, thêm sản phẩm vào Giỏ hàng (CartContext) hoặc Mua ngay (/cart)
+ *   - Hiển thị đánh giá khách hàng và danh sách sản phẩm liên quan
+ */
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -16,6 +31,7 @@ export default function ProductDetailPage() {
   const { user, wishlistIds, toggleWishlist } = useAuth();
   const { showToast } = useToast();
 
+  // State dữ liệu chi tiết sản phẩm và lựa chọn biến thể SKU của người dùng
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [activeImage, setActiveImage] = useState('');
@@ -23,6 +39,7 @@ export default function ProductDetailPage() {
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
 
+  // Tải thông tin chi tiết sản phẩm theo slug và tự động chọn biến thể còn hàng đầu tiên
   useEffect(() => {
     async function loadDetail() {
       setLoading(true);
@@ -86,6 +103,7 @@ export default function ProductDetailPage() {
     }
   }
 
+  // Lọc danh sách size thuộc màu đang chọn và tìm biến thể SKU khớp (màu + size)
   const sizesForColor = variants
     .filter((v) => v.color === selectedColor)
     .map((v) => v.size);
@@ -95,10 +113,12 @@ export default function ProductDetailPage() {
     (v) => v.color === selectedColor && v.size === selectedSize
   );
 
+  // Ưu tiên hiển thị giá theo biến thể SKU đang chọn, fallback về giá khuyến mãi/giá gốc của sản phẩm
   const displayPrice =
     (currentVariant && currentVariant.price) ||
     (product.sale_price !== null ? product.sale_price : product.base_price);
 
+  // Gom toàn bộ ảnh thumbnail, gallery và ảnh riêng của các biến thể (loại bỏ trùng lặp)
   const galleryImages = Array.from(
     new Set(
       [
@@ -109,6 +129,7 @@ export default function ProductDetailPage() {
     )
   );
 
+  // Xử lý khi chọn màu sắc: giữ nguyên size nếu màu mới có hỗ trợ, nếu không chọn biến thể còn hàng đầu tiên
   function handleSelectColor(colorName) {
     setSelectedColor(colorName);
     const matching = variants.filter((v) => v.color === colorName);
@@ -121,6 +142,7 @@ export default function ProductDetailPage() {
     setQuantity(1);
   }
 
+  // Thêm biến thể SKU đang chọn vào giỏ hàng; nếu redirectToCheckout=true thì chuyển sang /cart
   function handleAddToCart(redirectToCheckout = false) {
     if (!currentVariant) {
       showToast('Vui lòng chọn đầy đủ màu sắc và kích cỡ', 'error');
@@ -149,6 +171,7 @@ export default function ProductDetailPage() {
     }
   }
 
+  // Thêm/bỏ sản phẩm khỏi danh sách yêu thích (yêu cầu đăng nhập)
   async function handleToggleWishlist() {
     if (!user) {
       showToast('Vui lòng đăng nhập để lưu sản phẩm yêu thích', 'info');
@@ -165,6 +188,7 @@ export default function ProductDetailPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-14">
+      {/* === THANH ĐIỀU HƯỚNG BREADCRUMB === */}
       {/* Breadcrumb */}
       <nav className="text-body-sm text-outline flex items-center gap-2 flex-wrap">
         <Link href="/" className="hover:text-primary">
@@ -189,8 +213,10 @@ export default function ProductDetailPage() {
         <span className="text-primary font-medium">{product.name}</span>
       </nav>
 
+      {/* === KHU VỰC CHI TIẾT SẢN PHẨM & CHỌN BIẾN THỂ SKU === */}
       {/* Main Product Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* === THƯ VIỆN ẢNH SẢN PHẨM === */}
         {/* Ảnh sản phẩm */}
         <div className="lg:col-span-6 space-y-4">
           <div className="aspect-[4/5] bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden">
@@ -218,6 +244,7 @@ export default function ProductDetailPage() {
           )}
         </div>
 
+        {/* === THÔNG TIN GIÁ, CHỌN MÀU/SIZE SKU & NÚT ĐẶT MUA === */}
         {/* Thông tin & Chọn biến thể SKU */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2 border-b border-surface-variant pb-5">
@@ -407,6 +434,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
+      {/* === ĐÁNH GIÁ TỪ KHÁCH HÀNG === */}
       {/* Đánh giá từ khách hàng */}
       <section className="pt-10 border-t border-surface-variant space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -457,6 +485,7 @@ export default function ProductDetailPage() {
         )}
       </section>
 
+      {/* === DANH SÁCH SẢN PHẨM LIÊN QUAN === */}
       {/* Sản phẩm liên quan */}
       {related.length > 0 && (
         <section className="pt-10 border-t border-surface-variant space-y-6">
