@@ -40,7 +40,15 @@ export default function CartPage() {
     subTotal >= FREE_SHIPPING_THRESHOLD || subTotal === 0 ? 0 : DEFAULT_SHIPPING_FEE;
   const estimatedTotal = subTotal + shippingFee;
 
-  // Kiểm tra tồn kho/giá mới nhất từ Back-end trước khi chuyển sang bước Đặt hàng (/checkout)
+  // Xử lý khi khách bấm nút "Tiến Hành Đặt Hàng" — LUỒNG ĐỒNG BỘ GIỎ HÀNG VỚI MONGODB:
+  // Vì giỏ hàng đang lưu tạm trên `localStorage` của trình duyệt, có thể trong lúc khách xem hàng
+  // thì sản phẩm đã đổi giá hoặc bị người khác mua hết tồn kho. Do đó cần 4 bước sau:
+  // 1) Gọi `POST /api/cart/validate` gửi lên danh sách `{ variant_id, quantity }`.
+  // 2) Back-end kiểm tra lại từng biến thể SKU trong MongoDB và trả về giá mới nhất (`unit_price`),
+  //    tồn kho thực tế (`stock`), số lượng tối đa có thể mua (`adjusted_quantity`) và cảnh báo (`warning`).
+  // 3) Gọi `syncItems(validList)` để cập nhật lại giỏ hàng ở Front-end cho khớp 100% với MongoDB;
+  //    nếu có cảnh báo (hết hàng / giảm số lượng / đổi giá) thì hiện Toast báo cho khách biết.
+  // 4) Nếu chưa đăng nhập -> chuyển sang `/login?redirect=/checkout`; đã đăng nhập -> cho sang `/checkout`.
   async function handleProceedCheckout() {
     if (items.length === 0) return;
 
@@ -161,6 +169,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="flex items-center gap-4 self-end sm:self-center">
+                  {/* Bộ nút tăng/giảm số lượng: gọi `updateQuantity` trong CartContext (tự động chặn không vượt quá `item.stock` và xóa nếu giảm về <= 0) */}
                   <div className="inline-flex items-center border border-surface-variant rounded-lg">
                     <button
                       type="button"

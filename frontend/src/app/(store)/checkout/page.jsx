@@ -50,7 +50,9 @@ export default function CheckoutPage() {
   // Trạng thái đang gửi yêu cầu tạo đơn hàng
   const [submitting, setSubmitting] = useState(false);
 
-  // Bảo vệ route checkout: yêu cầu đăng nhập và điền sẵn thông tin nhận hàng mặc định từ tài khoản
+  // useEffect — Bảo vệ route /checkout (chỉ cho phép người đã đăng nhập đặt hàng):
+  // - Đợi `authLoading === false` rồi kiểm tra `!user` -> chuyển về `/login?redirect=/checkout`.
+  // - Nếu đã đăng nhập, tự động điền sẵn họ tên, SĐT, địa chỉ từ hồ sơ `user` vào ô input (nhưng vẫn cho phép khách sửa lại).
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login?redirect=/checkout');
@@ -62,13 +64,19 @@ export default function CheckoutPage() {
     }
   }, [user, authLoading, router]);
 
-  // Tính phí vận chuyển, số tiền giảm và tổng thanh toán hiển thị trên giao diện
+  // Tính tạm phí vận chuyển, số tiền giảm và tổng thanh toán để HIỂN THỊ CHO KHÁCH XEM TRƯỚC trên giao diện:
+  // - Nếu `subTotal >= FREE_SHIPPING_THRESHOLD` (500.000đ) hoặc giỏ rỗng -> miễn phí ship (0đ), ngược lại tính `DEFAULT_SHIPPING_FEE` (30.000đ).
+  // - LƯU Ý BẢO MẬT QUAN TRỌNG: Các con số này chỉ để hiển thị tạm ở Front-end.
+  //   Khi khách bấm đặt hàng, Back-end (`POST /api/orders`) sẽ TỰ TÍNH LẠI toàn bộ đơn giá, phí ship và mã giảm giá từ MongoDB!
   const shippingFee =
     subTotal >= FREE_SHIPPING_THRESHOLD || subTotal === 0 ? 0 : DEFAULT_SHIPPING_FEE;
   const discountAmount = appliedVoucher ? appliedVoucher.discount_amount : 0;
   const finalAmount = Math.max(0, subTotal + shippingFee - discountAmount);
 
-  // Gọi API kiểm tra và áp dụng mã giảm giá Voucher cho giá trị tạm tính hiện tại
+  // Xử lý nút "Áp dụng" mã giảm giá Voucher:
+  // - Chuẩn hóa mã in hoa (`trim().toUpperCase()`), gửi kèm `sub_total` lên `POST /api/vouchers/apply`.
+  // - Back-end sẽ kiểm tra hạn dùng, giá trị đơn tối thiểu, số lượt dùng còn lại rồi trả về `discount_amount`.
+  // - Nếu hợp lệ -> lưu vào state `appliedVoucher` để trừ tiền tạm tính; nếu lỗi -> xóa voucher cũ và hiện `voucherError`.
   async function handleApplyVoucher() {
     setVoucherError('');
     const code = voucherInput.trim().toUpperCase();
@@ -97,7 +105,11 @@ export default function CheckoutPage() {
     }
   }
 
-  // Gửi yêu cầu đặt hàng (chỉ truyền variant_id + quantity; đơn giá được Back-end lấy trực tiếp từ MongoDB)
+  // Xử lý bấm nút "Xác Nhận Đặt Hàng":
+  // - TẠI SAO mảng `items` gửi lên server CHỈ chứa `variant_id` và `quantity`, TUYỆT ĐỐI KHÔNG gửi `price` hay `finalAmount`?
+  //   -> Để chống gian lận (chống khách dùng F12/Postman sửa giá sản phẩm xuống 0đ).
+  //      Back-end sẽ tự tra cứu giá thật của `variant_id` trong MongoDB, tự tính phí ship/voucher và trừ tồn kho (`$inc`).
+  // - Đặt hàng thành công -> xóa sạch giỏ hàng (`clearCart()`) và chuyển sang `/order-success?id=...` để xem xác nhận / quét VietQR.
   async function handlePlaceOrder(e) {
     e.preventDefault();
     if (items.length === 0) {
@@ -168,7 +180,7 @@ export default function CheckoutPage() {
         {/* === CỘT TRÁI: THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN === */}
         {/* Cột trái: Thông tin giao hàng & Thanh toán */}
         <div className="lg:col-span-7 space-y-6">
-          {/* === KHỐI 1: THÔNG TIN NGƯỜI NHẬN HÀNG === */}
+          {/* === PHẦN 1: FORM THÔNG TIN NGƯỜI NHẬN HÀNG === */}
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-4">
             <h2 className="text-title-lg text-primary border-b border-surface-variant pb-3">
               1. Thông Tin Người Nhận Hàng
@@ -230,7 +242,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* === KHỐI 2: CHỌN PHƯƠNG THỨC THANH TOÁN (COD / VIETQR) === */}
+          {/* === PHẦN 2: CHỌN PHƯƠNG THỨC THANH TOÁN (COD / VIETQR) === */}
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-4">
             <h2 className="text-title-lg text-primary border-b border-surface-variant pb-3">
               2. Phương Thức Thanh Toán
@@ -290,7 +302,7 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* === CỘT PHẢI: TÓM TẮT ĐƠN HÀNG, VOUCHER & XÁC NHẬN ĐẶT HÀNG === */}
+        {/* === PHẦN 3: TÓM TẮT ĐƠN HÀNG, NHẬP VOUCHER & NÚT XÁC NHẬN ĐẶT HÀNG === */}
         {/* Cột phải: Tóm tắt & Voucher */}
         <div className="lg:col-span-5">
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-6 space-y-5 sticky top-28">

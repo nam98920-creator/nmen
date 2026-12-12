@@ -1,8 +1,16 @@
+/**
+ * Tên file: backend/seed.js
+ * Chức năng: File khởi tạo dữ liệu mẫu (Seed Data) cho toàn bộ 14 Collections của MongoDB dự án NMEN.
+ * Cách chạy: Mở terminal tại thư mục `backend` và gõ `node seed.js` (hoặc `npm run seed`).
+ * LƯU Ý QUAN TRỌNG: Khi chạy file này, toàn bộ dữ liệu cũ trong 14 bảng sẽ bị XÓA SẠCH và nạp lại từ đầu!
+ */
+
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
 
+// Nạp đầy đủ 14 Mongoose Model tương ứng với 14 bảng (Collections) trong MongoDB
 const User = require('./src/models/User');
 const Category = require('./src/models/Category');
 const Product = require('./src/models/Product');
@@ -18,6 +26,9 @@ const Post = require('./src/models/Post');
 const Contact = require('./src/models/Contact');
 const Notification = require('./src/models/Notification');
 
+// === PHẦN 1: DANH SÁCH ẢNH MẪU (IMAGES) & XÓA SẠCH 14 COLLECTIONS ===
+// Gom tất cả link ảnh mẫu vào 1 object `IMAGES` để dùng lại cho Sản phẩm, Danh mục, Banner và Bài viết.
+// Nếu muốn đổi ảnh demo, chỉ cần sửa đường link tại đây là tự cập nhật khắp nơi.
 const IMAGES = {
   heroMain:
     'https://lh3.googleusercontent.com/aida-public/AB6AXuAc90SLI9I5pnupvVp1qtNnyJ5NtAORsoqp2VNNI7DpalFlbqxcJp8gGAwyZL_rCPJcL2Tw8u9X3l2YnV8eNDhCASBspjZBBJxfRRGIzucwYNf5NRgyzCsLBYALXxo1Oii6KAwYhQ-OcstvHQo-FRes3SdijpDLfjIonPyuZOOmQijunmUSRaCHdftn7eFsQCJhZFDJKZVl31jqkDvtA1CPicNeAjmERPlQ4ybK7DXendbmz8kboI-_bVRbsEUBruq1qL6oNune2hS-',
@@ -53,11 +64,15 @@ const IMAGES = {
     'https://lh3.googleusercontent.com/aida-public/AB6AXuAWUDDfCF0lhCCN7-8D51VTLUALkGcMdo2crlwES1GzNMaJgHwxh7xQf-0m2VEWYokls14n5dNpgT5smzPLKzgegHu8X_NhfWpdotgL-T1GEPHQDXNKVw0X4i_UzEc3RhVeJ63FDBnoh7lmJvO-LN43C52r3lwnjvLqSV89JWKeKxE7T0s2eYbnPrsaOdcFb7JFMOe2NAaBDWmMklnUAwxIUEe6AQLEivyRnYRSTMC5y47Hy0hAekEwDmg9W317-upgytax7yZrFSsG',
 };
 
+// Hàm chính thực hiện toàn bộ quy trình nạp dữ liệu mẫu tuần tự từ Phần 1 -> Phần 8
 async function runSeed() {
   try {
+    // Kết nối tới MongoDB theo biến môi trường MONGO_URI trong file backend/.env
     await connectDB();
     console.log('Đang xóa dữ liệu cũ trên 14 Collections...');
 
+    // Dùng Promise.all để xóa song song toàn bộ dữ liệu cũ trên cả 14 bảng cùng lúc (nhanh hơn xóa từng bảng)
+    // Mục đích: Đảm bảo mỗi lần chạy lại `node seed.js` không bị lỗi trùng lặp email, slug hay mã SKU
     await Promise.all([
       User.deleteMany({}),
       Category.deleteMany({}),
@@ -75,7 +90,13 @@ async function runSeed() {
       Notification.deleteMany({}),
     ]);
 
-    // 1. Users (mật khẩu chung: Nmen@2026)
+    // === PHẦN 2: TÀI KHOẢN MẪU (USERS) ===
+    // Mật khẩu dùng chung cho TẤT CẢ tài khoản mẫu bên dưới là: Nmen@2026
+    // Băm mật khẩu 1 lần bằng bcrypt (salt rounds = 10) rồi gán cho tất cả user mẫu để chạy seed nhanh hơn.
+    // Danh sách tài khoản quan trọng khi bảo vệ đồ án / demo cho giảng viên:
+    //   1. Admin (Quản trị viên): admin@nmen.vn / Nmen@2026 (role: 'admin', đăng nhập tại /admin/login)
+    //   2. Khách hàng mẫu 1:      khachhang@nmen.vn / Nmen@2026 (role: 'customer', đăng nhập tại /login)
+    //   3. Tài khoản bị khóa:     son.le@email.com / Nmen@2026 (status: 'locked' -> dùng để test tính năng chặn đăng nhập khi bị khóa)
     const password_hash = await bcrypt.hash('Nmen@2026', 10);
     const [adminUser, khachHang1, khachHang2, khachHang3] = await User.insertMany([
       {
@@ -130,7 +151,8 @@ async function runSeed() {
       },
     ]);
 
-    // 2. Categories (5 cha + 3 con)
+    // === PHẦN 3: DANH MỤC 2 CẤP (CATEGORIES: 5 DANH MỤC CHA + 3 DANH MỤC CON) ===
+    // Bước 3.1: Tạo 5 danh mục cha (không có parent_id) để lấy `_id` làm cha cho danh mục con bên dưới
     const [catShirt, catPolo, catTrouser, catBlazer, catAccessory] = await Category.insertMany([
       {
         name: 'Áo Sơ Mi',
@@ -174,6 +196,7 @@ async function runSeed() {
       },
     ]);
 
+    // Bước 3.2: Tạo 3 danh mục con, trỏ `parent_id` về `_id` của danh mục cha (Áo Sơ Mi và Quần Âu)
     const [catOxford, catPoplin, catPleated] = await Category.insertMany([
       {
         parent_id: catShirt._id,
@@ -204,7 +227,13 @@ async function runSeed() {
       },
     ]);
 
-    // 3. Products (12 sản phẩm) & ProductVariants (42 biến thể SKU)
+    // === PHẦN 4: 12 SẢN PHẨM & 40 BIẾN THỂ SKU (PRODUCTS & PRODUCT_VARIANTS) ===
+    // Cấu trúc `productSeedDefs`: mỗi phần tử là 1 sản phẩm cha kèm mảng `variants` (các biến thể màu/size/SKU).
+    // MẸO SỬA NHANH KHI THẦY/CÔ YÊU CẦU TEST TRỰC TIẾP:
+    //   - Đổi giá sản phẩm: sửa `base_price` (giá gốc), `sale_price` (giá khuyến mãi, để `null` nếu không giảm) và `price` trong từng dòng `variants`.
+    //   - Test cảnh báo tồn kho thấp (<= 5) trên Dashboard Admin: sửa `stock` xuống số <= 5 (ví dụ `SM-OXF-NVY-L` đang có stock: 3).
+    //   - Test nút "Hết hàng" ngoài trang chi tiết sản phẩm: sửa `stock: 0` (ví dụ `SM-OXF-BLK-M` đang có stock: 0).
+    //   - Thêm màu/size mới: copy 1 dòng trong mảng `variants`, đổi mã `sku` (phải là duy nhất), `size`, `color`, `color_hex`.
     const productSeedDefs = [
       {
         category_id: catOxford._id,
@@ -416,14 +445,18 @@ async function runSeed() {
       },
     ];
 
+    // Lưu lại danh sách sản phẩm đã tạo và bảng tra cứu nhanh biến thể theo mã SKU (`variantsBySku[sku]`)
+    // để Phần 6 (Tạo Đơn hàng) chỉ cần ghi mã SKU là tự lấy được product_id, variant_id và đơn giá
     const createdProducts = [];
     const variantsBySku = {};
 
     for (const def of productSeedDefs) {
+      // Tách mảng `variants` ra riêng; phần còn lại (`productData`) dùng để lưu vào bảng Product
       const { variants, ...productData } = def;
       const prod = await Product.create(productData);
       createdProducts.push(prod);
 
+      // Tạo từng biến thể SKU trong bảng ProductVariant và gắn `product_id: prod._id`
       for (const v of variants) {
         const createdV = await ProductVariant.create({
           product_id: prod._id,
@@ -440,7 +473,12 @@ async function runSeed() {
       }
     }
 
-    // 4. Vouchers (4 mã)
+    // === PHẦN 5: 4 MÃ GIẢM GIÁ (VOUCHERS) ===
+    // Gồm đủ các trường hợp để test ở trang Giỏ hàng & Thanh toán:
+    //   - NMEN15:    Giảm theo phần trăm (15%, tối đa 70k, đơn từ 350k)
+    //   - NMEN50K:   Giảm số tiền cố định (50k, đơn từ 500k)
+    //   - LUXURY200: Giảm số tiền cố định lớn (200k, đơn từ 1.8tr)
+    //   - EXPIRED10: Mã đã hết hạn (status: 'expired') -> dùng test báo lỗi mã hết hạn
     const [voucher15, voucher50k, voucher200k] = await Voucher.insertMany([
       {
         code: 'NMEN15',
@@ -496,7 +534,10 @@ async function runSeed() {
       },
     ]);
 
-    // 5. Orders, Order_Details, Payments & Notifications (10 đơn hàng rải trong năm 2026)
+    // === PHẦN 6: 10 ĐƠN HÀNG, CHI TIẾT ĐƠN (ORDER_DETAIL), THANH TOÁN (PAYMENT COD/BANK_QR) & THÔNG BÁO (NOTIFICATION) ===
+    // Tạo 10 đơn hàng rải đều các tháng trong năm 2026 để biểu đồ cột Doanh thu 12 tháng trên Admin Dashboard có dữ liệu đẹp.
+    // Gồm đầy đủ 5 trạng thái đơn hàng: completed (6 đơn), shipping (1), confirmed (1), pending (1), cancelled (1)
+    // và 2 phương thức thanh toán: COD (thanh toán khi nhận hàng) & BANK_QR (chuyển khoản QR).
     const orderSeedDefs = [
       {
         order_code: 'ORD-20260215-01',
@@ -618,7 +659,9 @@ async function runSeed() {
 
     const createdOrders = [];
 
+    // Duyệt qua từng định nghĩa đơn hàng để tự động tính tiền hàng, giảm giá voucher, phí ship rồi lưu vào 4 bảng liên quan
     for (const oDef of orderSeedDefs) {
+      // Bước 6.1: Tính tạm tính (`sub_total`) dựa trên giá thật của từng SKU trong `variantsBySku`
       let sub_total = 0;
       const lineItems = [];
 
@@ -630,6 +673,7 @@ async function runSeed() {
         lineItems.push({ entry, qty: item.qty, unit_price, total_price });
       }
 
+      // Bước 6.2: Tính số tiền được giảm nếu đơn có áp dụng voucher (theo % có trần max_discount hoặc giảm cố định)
       let discount_amount = 0;
       if (oDef.voucher) {
         if (oDef.voucher.discount_type === 'percent') {
@@ -642,9 +686,11 @@ async function runSeed() {
         }
       }
 
+      // Bước 6.3: Miễn phí vận chuyển cho đơn từ 500.000đ, ngược lại phí ship 35.000đ; tổng cuối không âm
       const shipping_fee = sub_total >= 500000 ? 0 : 35000;
       const final_amount = Math.max(0, sub_total + shipping_fee - discount_amount);
 
+      // Bước 6.4: Lưu bản ghi đơn hàng chính vào bảng Order
       const order = await Order.create({
         order_code: oDef.order_code,
         user_id: oDef.user._id,
@@ -664,6 +710,7 @@ async function runSeed() {
 
       createdOrders.push(order);
 
+      // Bước 6.5: Lưu từng dòng sản phẩm vào bảng OrderDetail (kèm snapshot tên & SKU để sau này đổi giá không làm sai hóa đơn cũ)
       for (const li of lineItems) {
         await OrderDetail.create({
           order_id: order._id,
@@ -677,6 +724,7 @@ async function runSeed() {
         });
       }
 
+      // Bước 6.6: Lưu giao dịch thanh toán tương ứng vào bảng Payment (COD hoặc BANK_QR kèm nội dung chuyển khoản)
       await Payment.create({
         order_id: order._id,
         payment_method: oDef.method,
@@ -688,6 +736,7 @@ async function runSeed() {
         created_at: oDef.created_at,
       });
 
+      // Bước 6.7: Tạo thông báo (Notification) gửi tới tài khoản khách hàng tương ứng với trạng thái đơn
       const statusLabels = {
         pending: 'Chờ xác nhận',
         confirmed: 'Đã xác nhận',
@@ -706,7 +755,10 @@ async function runSeed() {
       });
     }
 
-    // Đồng bộ lại sold_count của Product và used_count của Voucher khớp thực tế với đơn hàng đã seed
+    // === PHẦN 8 (BƯỚC ĐỒNG BỘ SỐ LIỆU): TÍNH LẠI sold_count CỦA PRODUCT & used_count CỦA VOUCHER ===
+    // Tại sao phải chạy bước này? Vì ở Phần 4 & Phần 5 ta mới gán tạm số liệu ban đầu.
+    // Đoạn code này cộng dồn số lượng từ các đơn đã 'completed' để `sold_count` khớp 100% với đơn hàng thật trong DB,
+    // và đếm lại số đơn không bị hủy có dùng mã giảm giá để cập nhật `used_count` của từng Voucher.
     const completedOrderIds = createdOrders
       .filter((o) => o.order_status === 'completed')
       .map((o) => o._id);
@@ -716,11 +768,13 @@ async function runSeed() {
       const pid = String(d.product_id);
       soldCountMap[pid] = (soldCountMap[pid] || 0) + (d.quantity || 0);
     }
+    // Reset toàn bộ sold_count về 0 trước, sau đó cập nhật đúng tổng số lượng đã bán cho từng sản phẩm
     await Product.updateMany({}, { $set: { sold_count: 0 } });
     for (const [pid, qty] of Object.entries(soldCountMap)) {
       await Product.updateOne({ _id: pid }, { $set: { sold_count: qty } });
     }
 
+    // Đếm lại số lần sử dụng thực tế của mỗi Voucher (chỉ tính các đơn chưa bị hủy)
     const voucherUsedMap = {};
     for (const o of createdOrders) {
       if (o.voucher_id && o.order_status !== 'cancelled') {
@@ -733,7 +787,9 @@ async function runSeed() {
       await Voucher.updateOne({ _id: vid }, { $set: { used_count: count } });
     }
 
-    // 6. Reviews (gắn với các đơn đã completed)
+    // === PHẦN 7: ĐÁNH GIÁ (REVIEW), YÊU THÍCH (WISHLIST), BANNER, BÀI VIẾT (POST) & LIÊN HỆ (CONTACT) ===
+    // 7.1. Reviews: Chỉ gắn với các đơn hàng đã hoàn thành (`createdOrders[0..4]` đều có status 'completed')
+    // Có 1 review đặt `status: 'hidden'` để minh họa chức năng Admin ẩn/hiện đánh giá
     await Review.insertMany([
       {
         product_id: variantsBySku['SM-POP-WHT-M'].product._id,
@@ -777,7 +833,7 @@ async function runSeed() {
       },
     ]);
 
-    // 7. Wishlist
+    // 7.2. Wishlist: Danh sách sản phẩm yêu thích của 2 tài khoản khách hàng mẫu
     await Wishlist.insertMany([
       { user_id: khachHang1._id, product_id: createdProducts[0]._id },
       { user_id: khachHang1._id, product_id: createdProducts[9]._id },
@@ -785,7 +841,7 @@ async function runSeed() {
       { user_id: khachHang2._id, product_id: createdProducts[6]._id },
     ]);
 
-    // 8. Banners
+    // 7.3. Banners: 2 banner cho slide Trang chủ (position: 'home_main') và 2 ảnh cho trang Lookbook (position: 'lookbook')
     await Banner.insertMany([
       {
         title: 'BST Thu Đông 2026 – Đẳng Cấp Phái Mạnh',
@@ -821,7 +877,7 @@ async function runSeed() {
       },
     ]);
 
-    // 9. Posts
+    // 7.4. Posts: 4 bài viết Blog/Tạp chí thời trang do Admin đăng tải (hiển thị ở trang /blog)
     await Post.insertMany([
       {
         author_id: adminUser._id,
@@ -873,7 +929,7 @@ async function runSeed() {
       },
     ]);
 
-    // 10. Contacts
+    // 7.5. Contacts: 3 tin nhắn liên hệ mẫu với đủ 3 trạng thái: 'new' (mới), 'replied' (đã trả lời), 'closed' (đã đóng)
     await Contact.insertMany([
       {
         user_id: khachHang2._id,
@@ -907,9 +963,11 @@ async function runSeed() {
       },
     ]);
 
+    // === PHẦN 8 (KẾT THÚC): IN THÔNG TIN ĐĂNG NHẬP & ĐÓNG KẾT NỐI MONGODB ===
     console.log('Khởi tạo dữ liệu mẫu thành công cho đầy đủ 14 Collections MongoDB!');
     console.log('Tài khoản Admin: admin@nmen.vn / Nmen@2026');
     console.log('Tài khoản Khách: khachhang@nmen.vn / Nmen@2026');
+    // Ngắt kết nối MongoDB sạch sẽ và thoát tiến trình Node.js với mã 0 (thành công)
     await mongoose.disconnect();
     process.exit(0);
   } catch (error) {

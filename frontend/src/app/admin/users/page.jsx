@@ -23,10 +23,12 @@ import Modal from '@/components/Modal';
 
 export default function AdminUsersAndContentPage() {
   const { showToast } = useToast();
-  // State chuyển 5 tab quản lý (users | reviews | banners | posts | contacts)
+  // --- NHÓM STATE 1: ĐIỀU HƯỚNG 5 TAB QUẢN TRỊ ---
+  // Trang này gom 5 phân hệ quản trị vào 1 màn hình duy nhất, chuyển đổi bằng state `tab`:
+  //   'users' (Người dùng) | 'reviews' (Đánh giá) | 'banners' (Banner) | 'posts' (Bài viết) | 'contacts' (Liên hệ)
   const [tab, setTab] = useState('users');
 
-  // Nhóm state danh sách dữ liệu của 5 phân hệ con và trạng thái tải
+  // --- NHÓM STATE 2: DỮ LIỆU CỦA 5 PHÂN HỆ CON & TRẠNG THÁI TẢI ---
   const [users, setUsers] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [banners, setBanners] = useState([]);
@@ -34,7 +36,8 @@ export default function AdminUsersAndContentPage() {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Modal Banner
+  // --- NHÓM STATE 3: MODAL THÊM BANNER MỚI ---
+  // position: 'home_main' (banner lớn Trang chủ) hoặc 'lookbook' (ảnh bộ sưu tập)
   const [bannerModal, setBannerModal] = useState(false);
   const [bannerForm, setBannerForm] = useState({
     title: '',
@@ -45,7 +48,7 @@ export default function AdminUsersAndContentPage() {
     status: 'active',
   });
 
-  // Modal Bài viết
+  // --- NHÓM STATE 4: MODAL SOẠN BÀI VIẾT TIN TỨC MỚI ---
   const [postModal, setPostModal] = useState(false);
   const [postForm, setPostForm] = useState({
     title: '',
@@ -55,11 +58,14 @@ export default function AdminUsersAndContentPage() {
     status: 'published',
   });
 
-  // Modal Phản hồi Liên hệ
+  // --- NHÓM STATE 5: MODAL PHẢN HỒI LIÊN HỆ KHÁCH HÀNG ---
+  // replyTarget: lưu object liên hệ đang chọn trả lời (khác null thì Modal tự mở)
+  // replyText: nội dung câu trả lời Admin đang gõ
   const [replyTarget, setReplyTarget] = useState(null);
   const [replyText, setReplyText] = useState('');
 
-  // Tải đồng thời 5 danh sách (Người dùng, Đánh giá, Banner, Bài viết, Liên hệ) bằng Promise.all
+  // Tải ĐỒNG THỜI toàn bộ 5 danh sách (Người dùng, Đánh giá, Banner, Bài viết, Liên hệ) bằng Promise.all.
+  // Nhờ gọi song song 1 lần ngay khi vào trang, khi Admin bấm chuyển qua lại giữa 5 tab sẽ mượt ngay lập tức không phải chờ tải lại.
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -82,12 +88,17 @@ export default function AdminUsersAndContentPage() {
     }
   }, [showToast]);
 
+  // Chạy loadAll() 1 lần duy nhất khi mở trang để nạp sẵn dữ liệu cho cả 5 tab
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  // --- USERS ---
-  // Khóa hoặc mở khóa tài khoản khách hàng (tài khoản locked sẽ bị chặn khi đăng nhập)
+  // =========================================================================
+  // TAB 1 — HÀM QUẢN LÝ NGƯỜI DÙNG (Khóa / Mở khóa tài khoản)
+  // =========================================================================
+
+  // Đảo trạng thái tài khoản khách hàng giữa 'active' (Hoạt động) và 'locked' (Đã khóa).
+  // Khi bị khóa ('locked'), Back-end sẽ chặn không cho tài khoản đó đăng nhập nữa.
   async function toggleUserStatus(u) {
     const nextStatus = u.status === 'active' ? 'locked' : 'active';
     try {
@@ -102,8 +113,11 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // --- REVIEWS ---
-  // Ẩn hoặc hiện đánh giá sản phẩm trên trang Storefront
+  // =========================================================================
+  // TAB 2 — HÀM KIỂM DUYỆT ĐÁNH GIÁ SẢN PHẨM (Ẩn / Hiện / Xóa)
+  // =========================================================================
+
+  // Đảo trạng thái hiển thị đánh giá giữa 'visible' (Hiện trên trang sản phẩm) và 'hidden' (Ẩn khỏi Storefront)
   async function toggleReviewStatus(r) {
     const nextStatus = r.status === 'visible' ? 'hidden' : 'visible';
     try {
@@ -118,7 +132,7 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // Xóa vĩnh viễn đánh giá vi phạm
+  // Xóa vĩnh viễn đánh giá spam/vi phạm khỏi cơ sở dữ liệu
   async function deleteReview(id) {
     try {
       await fetchApi(`/api/admin/reviews/${id}`, { method: 'DELETE' });
@@ -129,8 +143,11 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // --- BANNERS ---
-  // Tạo Banner mới cho trang chủ (home_main) hoặc lookbook
+  // =========================================================================
+  // TAB 3 — HÀM CRUD BANNER QUẢNG CÁO (Thêm mới / Xóa)
+  // =========================================================================
+
+  // Tạo Banner mới cho vị trí Hero Trang chủ (home_main) hoặc Lookbook, sau đó đóng Modal và reset form
   async function handleCreateBanner(e) {
     e.preventDefault();
     try {
@@ -154,7 +171,7 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // Xóa Banner theo ID
+  // Xóa Banner theo ID rồi tải lại danh sách
   async function deleteBanner(id) {
     try {
       await fetchApi(`/api/admin/banners/${id}`, { method: 'DELETE' });
@@ -165,8 +182,11 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // --- POSTS ---
-  // Đăng bài viết tin tức / cẩm nang phối đồ mới
+  // =========================================================================
+  // TAB 4 — HÀM CRUD BÀI VIẾT TIN TỨC (Đăng bài mới / Xóa bài)
+  // =========================================================================
+
+  // Đăng bài viết tin tức / cẩm nang phối đồ mới lên mục Tin tức (/news), đóng Modal và reset form
   async function handleCreatePost(e) {
     e.preventDefault();
     try {
@@ -180,7 +200,7 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // Xóa bài viết theo ID
+  // Xóa bài viết theo ID rồi tải lại danh sách
   async function deletePost(id) {
     try {
       await fetchApi(`/api/admin/posts/${id}`, { method: 'DELETE' });
@@ -191,8 +211,11 @@ export default function AdminUsersAndContentPage() {
     }
   }
 
-  // --- CONTACTS ---
-  // Lưu nội dung phản hồi của Admin cho yêu cầu liên hệ và chuyển trạng thái sang replied
+  // =========================================================================
+  // TAB 5 — HÀM PHẢN HỒI LIÊN HỆ KHÁCH HÀNG
+  // =========================================================================
+
+  // Gửi câu trả lời của Admin (admin_reply) cho liên hệ đang chọn và tự chuyển trạng thái sang 'replied'
   async function handleReplyContact(e) {
     e.preventDefault();
     if (!replyTarget) return;
@@ -244,8 +267,7 @@ export default function AdminUsersAndContentPage() {
         </div>
       </div>
 
-      {/* === THANH CHUYỂN 5 TAB QUẢN LÝ === */}
-      {/* Tabs */}
+      {/* === KHU VỰC 1: THANH CHUYỂN 5 TAB QUẢN LÝ === */}
       <div className="flex flex-wrap gap-2">
         {[
           { key: 'users', label: `Người dùng (${users.length})` },
@@ -273,8 +295,7 @@ export default function AdminUsersAndContentPage() {
         <div className="py-12 text-center text-outline">Đang tải dữ liệu...</div>
       ) : (
         <>
-          {/* === TAB 1: DANH SÁCH NGƯỜI DÙNG & KHÓA/MỞ TÀI KHOẢN === */}
-          {/* TAB 1: NGƯỜI DÙNG */}
+          {/* === TAB 1: DANH SÁCH NGƯỜI DÙNG & KHÓA/MỞ KHÓA TÀI KHOẢN === */}
           {tab === 'users' && (
             <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
               <table className="w-full text-left text-body-sm">
@@ -312,6 +333,7 @@ export default function AdminUsersAndContentPage() {
                         </span>
                       </td>
                       <td className="p-4 text-right">
+                        {/* Ẩn nút khóa đối với tài khoản admin để tránh quản trị viên tự khóa chính mình */}
                         {u.role !== 'admin' && (
                           <button
                             type="button"
@@ -334,7 +356,6 @@ export default function AdminUsersAndContentPage() {
           )}
 
           {/* === TAB 2: KIỂM DUYỆT ĐÁNH GIÁ SẢN PHẨM === */}
-          {/* TAB 2: ĐÁNH GIÁ */}
           {tab === 'reviews' && (
             <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
               <table className="w-full text-left text-body-sm">
@@ -393,7 +414,6 @@ export default function AdminUsersAndContentPage() {
           )}
 
           {/* === TAB 3: QUẢN LÝ BANNER QUẢNG CÁO === */}
-          {/* TAB 3: BANNERS */}
           {tab === 'banners' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {banners.map((b) => (
@@ -428,7 +448,6 @@ export default function AdminUsersAndContentPage() {
           )}
 
           {/* === TAB 4: QUẢN LÝ BÀI VIẾT TIN TỨC === */}
-          {/* TAB 4: BÀI VIẾT */}
           {tab === 'posts' && (
             <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
               <table className="w-full text-left text-body-sm">
@@ -468,8 +487,7 @@ export default function AdminUsersAndContentPage() {
             </div>
           )}
 
-          {/* === TAB 5: QUẢN LÝ & PHẢN HỒI LIÊN HỆ === */}
-          {/* TAB 5: LIÊN HỆ */}
+          {/* === TAB 5: QUẢN LÝ & PHẢN HỒI LIÊN HỆ KHÁCH HÀNG === */}
           {tab === 'contacts' && (
             <div className="space-y-4">
               {contacts.map((c) => (
@@ -519,8 +537,7 @@ export default function AdminUsersAndContentPage() {
         </>
       )}
 
-      {/* === MODAL THÊM BANNER MỚI === */}
-      {/* Modal Thêm Banner */}
+      {/* === MODAL 1: THÊM BANNER MỚI === */}
       <Modal open={bannerModal} onClose={() => setBannerModal(false)} title="Thêm Banner Mới">
         <form onSubmit={handleCreateBanner} className="space-y-3">
           <input
@@ -574,8 +591,7 @@ export default function AdminUsersAndContentPage() {
         </form>
       </Modal>
 
-      {/* === MODAL SOẠN & ĐĂNG BÀI VIẾT MỚI === */}
-      {/* Modal Đăng Bài viết */}
+      {/* === MODAL 2: SOẠN & ĐĂNG BÀI VIẾT MỚI === */}
       <Modal open={postModal} onClose={() => setPostModal(false)} title="Soạn Bài Viết Mới">
         <form onSubmit={handleCreatePost} className="space-y-3">
           <input
@@ -628,8 +644,7 @@ export default function AdminUsersAndContentPage() {
         </form>
       </Modal>
 
-      {/* === MODAL PHẢN HỒI LIÊN HỆ KHÁCH HÀNG === */}
-      {/* Modal Phản hồi Liên hệ */}
+      {/* === MODAL 3: PHẢN HỒI LIÊN HỆ KHÁCH HÀNG === */}
       <Modal
         open={Boolean(replyTarget)}
         onClose={() => setReplyTarget(null)}

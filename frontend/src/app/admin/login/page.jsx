@@ -19,7 +19,11 @@ import Link from 'next/link';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 import { useToast } from '@/contexts/ToastContext';
 
-// Chỉ cho phép chuyển hướng về các đường dẫn nội bộ thuộc /admin (chống Open Redirect và lặp trang login)
+// === HÀM KIỂM TRA ĐƯỜNG DẪN CHUYỂN HƯỚNG AN TOÀN ===
+// Tại sao cần hàm này?
+// Khi người dùng bị đẩy sang `/admin/login?redirect=...`, kẻ xấu có thể sửa tham số `?redirect=https://web-gia-mao.com` (lỗi Open Redirect)
+// hoặc `?redirect=/admin/login` (gây vòng lặp vô hạn).
+// Hàm này chỉ chấp nhận các đường dẫn nội bộ bắt đầu bằng `/admin` và khác `/admin/login`; nếu không hợp lệ sẽ mặc định về `/admin`.
 function getSafeAdminRedirect(redirectTo) {
   if (typeof redirectTo !== 'string' || redirectTo.startsWith('//')) {
     return '/admin';
@@ -35,37 +39,49 @@ function getSafeAdminRedirect(redirectTo) {
   return '/admin';
 }
 
+// === NỘI DUNG CHÍNH TRANG ĐĂNG NHẬP ADMIN ===
+// Luồng đăng nhập cổng Admin tách biệt hoàn toàn với `/login` của Khách hàng:
+//   1. Form gọi `loginAdmin(email, password)` từ `AdminAuthContext` (KHÔNG dùng `AuthContext` của khách).
+//   2. `AdminAuthContext` gửi `POST /api/admin/auth/login` sang Back-end.
+//   3. Back-end kiểm tra tài khoản phải có `role === 'admin'`, nếu đúng thì trả về Cookie HttpOnly `nmen_admin_token` (Path=/api/admin).
+//   4. Nhờ tách riêng Cookie (`nmen_admin_token` vs `nmen_token`), bạn có thể mở 2 tab trên cùng trình duyệt:
+//      1 tab làm Khách mua hàng, 1 tab làm Admin duyệt đơn mà KHÔNG bị đá nhau!
 function AdminLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Đọc tham số `?redirect=...` trên thanh địa chỉ và lọc an toàn trước khi sử dụng
   const redirectTo = getSafeAdminRedirect(searchParams.get('redirect') || '');
 
+  // Lấy thông tin phiên Admin hiện tại và hàm `loginAdmin` từ AdminAuthContext
   const { admin, loading, loginAdmin } = useAdminAuth();
   const { showToast } = useToast();
 
-  // State thông tin đăng nhập quản trị, trạng thái gửi form và thông báo lỗi
+  // Nhóm state quản lý form đăng nhập: email, mật khẩu, trạng thái đang gửi request và thông báo lỗi
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Tự động chuyển hướng vào trang quản trị nếu phiên admin đã tồn tại
+  // useEffect: Nếu Quản trị viên đã đăng nhập sẵn từ trước (`admin !== null`), tự động đẩy thẳng vào trang đích (mặc định `/admin`)
   useEffect(() => {
     if (!loading && admin) {
       router.replace(redirectTo);
     }
   }, [admin, loading, redirectTo, router]);
 
-  // Xử lý submit form đăng nhập Quản trị viên
+  // Hàm xử lý khi bấm nút "Đăng Nhập Quản Trị"
   async function handleSubmit(e) {
-    e.preventDefault();
+    e.preventDefault(); // Chặn hành vi reload trang mặc định của form HTML
     setErrorMsg('');
     setSubmitting(true);
     try {
+      // Gọi AdminAuthContext -> POST /api/admin/auth/login -> nhận Cookie HttpOnly `nmen_admin_token`
       await loginAdmin(email.trim(), password);
       showToast('Đăng nhập cổng Quản trị viên thành công!');
+      // Chuyển vào trang quản trị đích và thay thế lịch sử duyệt web để không bấm Back về lại form login
       router.replace(redirectTo);
     } catch (err) {
+      // Hiển thị lỗi từ Back-end (VD: sai mật khẩu, tài khoản không có quyền admin...)
       setErrorMsg(err.message || 'Đăng nhập quản trị thất bại');
     } finally {
       setSubmitting(false);
@@ -139,6 +155,7 @@ function AdminLoginContent() {
             </button>
           </form>
 
+          {/* === CHÂN FORM: LINK QUAY VỀ TRANG KHÁCH HÀNG & GỢI Ý TÀI KHOẢN DEMO === */}
           <div className="pt-4 border-t border-surface-variant flex items-center justify-between text-body-sm">
             <Link href="/" className="text-secondary hover:underline flex items-center gap-1">
               <span className="material-symbols-outlined text-[16px]">arrow_back</span>
@@ -152,7 +169,10 @@ function AdminLoginContent() {
   );
 }
 
-// Export trang chính bọc Suspense để sử dụng useSearchParams an toàn
+// === COMPONENT EXPORT CHÍNH (BỌC SUSPENSE CHO useSearchParams) ===
+// Tại sao phải tách `AdminLoginContent` rồi bọc trong `<Suspense>`?
+// -> Quy định bắt buộc của Next.js App Router: mọi Client Component có dùng `useSearchParams()` phải nằm trong `<Suspense>`
+//    để không bị lỗi khi build production (`npm run build`).
 export default function AdminLoginPage() {
   return (
     <Suspense

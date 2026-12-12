@@ -46,16 +46,18 @@ export default function ProfilePage() {
   const { user, loading: authLoading, setUser, logout } = useAuth();
   const { showToast } = useToast();
 
-  // State chuyển tab sidebar (orders | profile | notifications) và lọc trạng thái đơn
+  // Nhóm state điều hướng giao diện:
+  // - activeTab: tab đang mở ở cột trái ('orders' = Đơn hàng | 'profile' = Hồ sơ | 'notifications' = Thông báo)
+  // - statusFilter: bộ lọc trạng thái đơn hàng trong Tab 1 ('all' | 'pending' | 'confirmed' | 'shipping' | 'completed' | 'cancelled')
   const [activeTab, setActiveTab] = useState('orders');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  // State danh sách đơn hàng và danh sách thông báo
+  // Nhóm state dữ liệu tải từ Back-end: danh sách đơn hàng của tôi & danh sách thông báo
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [notifications, setNotifications] = useState([]);
 
-  // Hồ sơ & Đổi mật khẩu
+  // Nhóm state cho Form 1 (Cập nhật hồ sơ cá nhân) & Form 2 (Đổi mật khẩu) ở Tab 2
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -66,18 +68,24 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingPass, setSavingPass] = useState(false);
 
-  // Modal Hủy đơn
+  // Nhóm state điều khiển Modal 1 (Hủy đơn hàng):
+  // - cancelModalOrder !== null thì Modal mở và biết đang hủy đơn nào
   const [cancelModalOrder, setCancelModalOrder] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
-  // Modal Đánh giá
+  // Nhóm state điều khiển Modal 2 (Đánh giá sản phẩm sau khi đơn hoàn thành):
+  // - reviewTarget lưu { order_id, product_id, product_name } của sản phẩm khách vừa bấm nút "Đánh giá"
   const [reviewTarget, setReviewTarget] = useState(null); // { order_id, product_id, product_name }
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  // Bảo vệ route /profile: chưa đăng nhập thì chuyển về /login?redirect=/profile; đồng bộ form hồ sơ khi có user
+  // useEffect 1 — Bảo vệ route /profile (Route Guard) & đổ dữ liệu user vào Form hồ sơ:
+  // - Chạy lại mỗi khi `user` hoặc `authLoading` thay đổi.
+  // - Phải đợi `authLoading === false` (AuthContext kiểm tra xong cookie JWT) rồi mới kiểm tra `!user`,
+  //   tránh trường hợp F5 trang bị đá nhầm ra /login khi API /api/auth/me chưa trả về kịp.
+  // - Nếu chưa đăng nhập -> dùng router.replace('/login?redirect=/profile') để sau khi login xong tự quay lại /profile.
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/login?redirect=/profile');
@@ -89,7 +97,8 @@ export default function ProfilePage() {
     }
   }, [user, authLoading, router]);
 
-  // Tải danh sách đơn hàng của tài khoản hiện tại theo bộ lọc trạng thái
+  // Hàm tải danh sách đơn hàng của tài khoản hiện tại (bọc useCallback để tránh tạo lại hàm mỗi lần render):
+  // - Tự động tạo lại và chạy lại khi người dùng đổi tab lọc `statusFilter` (VD: bấm sang tab "Đang giao").
   const loadOrders = useCallback(async () => {
     setOrdersLoading(true);
     try {
@@ -103,7 +112,7 @@ export default function ProfilePage() {
     }
   }, [statusFilter]);
 
-  // Tải danh sách thông báo cá nhân (cập nhật trạng thái đơn hàng, hủy đơn...)
+  // Hàm tải danh sách thông báo cá nhân (khi admin xác nhận đơn, giao hàng, hoặc hủy đơn...)
   const loadNotifications = useCallback(async () => {
     try {
       const res = await fetchApi('/api/notifications');
@@ -114,7 +123,8 @@ export default function ProfilePage() {
     }
   }, []);
 
-  // Tự động tải đơn hàng và thông báo khi đã xác thực người dùng
+  // useEffect 2 — Khi đã có `user` (đăng nhập hợp lệ) hoặc khi `statusFilter` đổi (làm `loadOrders` đổi):
+  // tự động gọi song song API lấy đơn hàng và thông báo mới nhất.
   useEffect(() => {
     if (user) {
       loadOrders();
@@ -140,7 +150,9 @@ export default function ProfilePage() {
     }
   }
 
-  // Đổi mật khẩu (kiểm tra tối thiểu 8 ký tự và khớp xác nhận trước khi gửi API)
+  // Xử lý đổi mật khẩu (Tab 2):
+  // - Kiểm tra hợp lệ ở Front-end trước (tối thiểu 8 ký tự, nhập lại phải khớp) để đỡ tốn request thừa.
+  // - Back-end sẽ kiểm tra thêm `current_password` bằng bcrypt rồi mới mã hóa và lưu `new_password`.
   async function handleChangePassword(e) {
     e.preventDefault();
     if (newPassword.length < 8) {
@@ -168,7 +180,11 @@ export default function ProfilePage() {
     }
   }
 
-  // Xác nhận hủy đơn hàng đang pending và tải lại đơn hàng + thông báo (Back-end sẽ hoàn lại tồn kho SKU)
+  // Xử lý xác nhận hủy đơn hàng (Modal 1):
+  // - Chỉ đơn ở trạng thái `pending` (chờ xác nhận) mới được phép hủy.
+  // - Khi gọi PATCH /api/orders/:id/cancel, Back-end sẽ tự động đổi trạng thái sang `cancelled`,
+  //   cộng trả lại số lượng tồn kho (stock) cho từng biến thể SKU trong MongoDB và tạo thông báo mới.
+  // - Sau khi thành công, đóng Modal và gọi lại loadOrders() + loadNotifications() để cập nhật giao diện.
   async function handleConfirmCancel(e) {
     e.preventDefault();
     if (!cancelModalOrder) return;
@@ -204,7 +220,11 @@ export default function ProfilePage() {
     setReviewComment('');
   }
 
-  // Gửi đánh giá sản phẩm (1-5 sao + nhận xét) lên Back-end
+  // Xử lý gửi đánh giá sản phẩm (Modal 2):
+  // - Gửi cặp `order_id` + `product_id` kèm số sao (1-5) và nhận xét lên POST /api/reviews.
+  // - Back-end kiểm tra chắc chắn đơn hàng đã `completed` và sản phẩm này chưa được đánh giá trước đó
+  //   (mỗi sản phẩm trong một đơn chỉ được đánh giá 1 lần -> đánh dấu `is_reviewed = true`).
+  // - Gọi lại loadOrders() để nút "Đánh giá" biến mất ngay sau khi gửi thành công.
   async function handleSubmitReview(e) {
     e.preventDefault();
     if (!reviewTarget) return;
@@ -429,6 +449,7 @@ export default function ProfilePage() {
                                 <span className="font-semibold text-primary">
                                   {formatPrice(item.total_price)}
                                 </span>
+                                {/* Chỉ hiện nút "Đánh giá" khi đơn đã hoàn thành (completed) và sản phẩm chưa đánh giá (!item.is_reviewed) */}
                                 {order.order_status === 'completed' && !item.is_reviewed && (
                                   <button
                                     type="button"
@@ -642,7 +663,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* === MODAL HỦY ĐƠN HÀNG (KÈM LÝ DO HỦY) === */}
+      {/* === MODAL 1: HỦY ĐƠN HÀNG (KÈM LÝ DO HỦY) === */}
       {/* Modal Hủy đơn hàng */}
       <Modal
         open={Boolean(cancelModalOrder)}
@@ -685,7 +706,7 @@ export default function ProfilePage() {
         </form>
       </Modal>
 
-      {/* === MODAL ĐÁNH GIÁ SẢN PHẨM (SAO & NHẬN XÉT) === */}
+      {/* === MODAL 2: ĐÁNH GIÁ SẢN PHẨM (SAO & NHẬN XÉT) === */}
       {/* Modal Đánh giá sản phẩm */}
       <Modal
         open={Boolean(reviewTarget)}

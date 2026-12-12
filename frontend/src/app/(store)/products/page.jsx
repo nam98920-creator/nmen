@@ -27,18 +27,24 @@ const PRICE_RANGES = [
   { label: 'Trên 2.000.000₫', min: '2000000', max: '' },
 ];
 
-// Component nội dung chính sử dụng useSearchParams (được bọc trong Suspense ở ProductsPage)
+// Tại sao phải tách riêng component `ProductsContent` rồi bọc trong `<Suspense>` ở cuối file?
+// -> Trong Next.js App Router, bất kỳ Client Component nào gọi `useSearchParams()` đều BẮT BUỘC phải nằm
+//    bên trong `<Suspense>`, nếu không khi chạy `npm run build` Next.js sẽ báo lỗi prerender.
 function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // State dữ liệu bộ lọc, danh sách sản phẩm, phân trang và trạng thái tải
+  // State dữ liệu từ Back-end:
+  // - filters: các lựa chọn bộ lọc (danh mục, size, màu) để vẽ Sidebar bên trái
+  // - products: danh sách sản phẩm của trang hiện tại
+  // - pagination: thông tin phân trang { page, total, totalPages }
   const [filters, setFilters] = useState({ categories: [], sizes: [], colors: [] });
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
 
-  // Nhóm state lưu các tiêu chí lọc hiện tại (khởi tạo từ query string trên URL)
+  // Nhóm state lưu các tiêu chí lọc hiện tại (khởi tạo giá trị ban đầu từ query string trên URL)
+  // VD: URL là /products?category=ao-so-mi&sort=bestseller -> state `category` = 'ao-so-mi', `sort` = 'bestseller'
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [size, setSize] = useState(searchParams.get('size') || '');
@@ -48,7 +54,9 @@ function ProductsContent() {
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
-  // Đồng bộ khi người dùng bấm link danh mục hoặc tìm kiếm trên Header
+  // useEffect 1 — Đồng bộ từ URL query (`searchParams`) vào state:
+  // Khi người dùng đang ở trang /products mà bấm chọn danh mục khác hoặc gõ tìm kiếm mới trên Header,
+  // URL thay đổi -> useEffect này cập nhật lại state để kích hoạt gọi API lọc lại danh sách.
   useEffect(() => {
     setCategory(searchParams.get('category') || '');
     setSearch(searchParams.get('search') || '');
@@ -56,14 +64,16 @@ function ProductsContent() {
     setPage(Number(searchParams.get('page')) || 1);
   }, [searchParams]);
 
-  // Tải danh sách giá trị bộ lọc (danh mục, size, màu) một lần khi mount trang
+  // useEffect 2 — Tải danh sách giá trị bộ lọc (danh mục, size, màu) một lần duy nhất khi mở trang (`[]`)
   useEffect(() => {
     fetchApi('/api/products/filters')
       .then((res) => setFilters(res.data || { categories: [], sizes: [], colors: [] }))
       .catch(() => {});
   }, []);
 
-  // Gọi API lấy danh sách sản phẩm mỗi khi tiêu chí lọc, sắp xếp hoặc số trang thay đổi
+  // useEffect 3 — Ghép tất cả state lọc thành `URLSearchParams` rồi gọi `GET /api/products`:
+  // - Chạy lại tự động mỗi khi người dùng thay đổi bất kỳ bộ lọc nào (category, search, size, color, giá, sort, page).
+  // - Chỉ đính kèm tham số nào có giá trị (if (category) ...) để URL gọi API gọn gàng.
   useEffect(() => {
     async function loadProducts() {
       setLoading(true);
@@ -77,6 +87,8 @@ function ProductsContent() {
         if (maxPrice) params.set('maxPrice', maxPrice);
         if (sort) params.set('sort', sort);
         params.set('page', String(page));
+        // LƯU Ý CHO SINH VIÊN: `limit = 9` là số sản phẩm hiển thị trên mỗi trang (3 cột × 3 hàng).
+        // Nếu giảng viên hướng dẫn yêu cầu đổi sang 12 hoặc 6 sản phẩm/trang, chỉ cần sửa số '9' ở dòng dưới!
         params.set('limit', '9');
 
         const res = await fetchApi(`/api/products?${params.toString()}`);
@@ -155,7 +167,7 @@ function ProductsContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* === SIDEBAR BỘ LỌC ĐA TIÊU CHÍ === */}
+        {/* === PHẦN 1: SIDEBAR BỘ LỌC ĐA TIÊU CHÍ (DANH MỤC, SIZE, MÀU, KHOẢNG GIÁ) === */}
         {/* Sidebar Bộ Lọc */}
         <aside className="lg:col-span-3 space-y-6">
           <div className="bg-surface-container-lowest border border-surface-variant rounded-lg p-5 space-y-6">
@@ -305,7 +317,7 @@ function ProductsContent() {
           </div>
         </aside>
 
-        {/* === LƯỚI SẢN PHẨM & PHÂN TRANG === */}
+        {/* === PHẦN 2: LƯỚI SẢN PHẨM & PHÂN TRANG === */}
         {/* Lưới Sản Phẩm */}
         <div className="lg:col-span-9">
           {loading ? (
@@ -339,6 +351,7 @@ function ProductsContent() {
                 ))}
               </div>
 
+              {/* === PHẦN 3: THANH PHÂN TRANG (PAGINATION) === */}
               {/* Phân trang */}
               {pagination.totalPages > 1 && (
                 <div className="mt-10 flex items-center justify-center gap-2">

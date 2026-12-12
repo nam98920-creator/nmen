@@ -31,7 +31,11 @@ export default function ProductDetailPage() {
   const { user, wishlistIds, toggleWishlist } = useAuth();
   const { showToast } = useToast();
 
-  // State dữ liệu chi tiết sản phẩm và lựa chọn biến thể SKU của người dùng
+  // Nhóm state của trang chi tiết sản phẩm:
+  // - data: gói dữ liệu trả về từ GET /api/products/:slug gồm { product, variants, reviews, review_summary, related }
+  // - activeImage: đường dẫn ảnh đang phóng to ở khung chính bên trái
+  // - selectedColor, selectedSize: cặp màu & size khách đang bấm chọn (dùng để tìm ra đúng 1 biến thể SKU)
+  // - quantity: số lượng khách muốn mua (luôn nằm trong khoảng 1 .. currentVariant.stock)
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [activeImage, setActiveImage] = useState('');
@@ -39,7 +43,8 @@ export default function ProductDetailPage() {
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
 
-  // Tải thông tin chi tiết sản phẩm theo slug và tự động chọn biến thể còn hàng đầu tiên
+  // useEffect: Chạy mỗi khi `slug` trên URL thay đổi (VD: từ /products/ao-so-mi-a sang /products/ao-polo-b).
+  // Tải thông tin chi tiết sản phẩm và tự động chọn sẵn biến thể còn hàng đầu tiên (stock > 0) để khách dễ mua ngay.
   useEffect(() => {
     async function loadDetail() {
       setLoading(true);
@@ -93,7 +98,9 @@ export default function ProductDetailPage() {
   const { product, variants = [], reviews = [], review_summary, related = [] } = data;
   const isLiked = wishlistIds.includes(String(product._id));
 
-  // Tách danh sách màu và size duy nhất
+  // BƯỚC 1 — Tách danh sách MÀU SẮC duy nhất từ mảng `variants`:
+  // Vì trong DB có nhiều biến thể cùng màu nhưng khác size (VD: Trắng-S, Trắng-M, Trắng-L),
+  // ta dùng `Set` (seenColors) để ghi nhớ màu đã gặp, giúp nút chọn màu không bị lặp lại.
   const colors = [];
   const seenColors = new Set();
   for (const v of variants) {
@@ -103,22 +110,31 @@ export default function ProductDetailPage() {
     }
   }
 
-  // Lọc danh sách size thuộc màu đang chọn và tìm biến thể SKU khớp (màu + size)
+  // BƯỚC 2 — Tách danh sách SIZE và tìm đúng biến thể SKU (`currentVariant`) khớp 2 điều kiện:
+  // - sizesForColor: các size thuộc màu đang chọn (dùng để đánh dấu nút size nào đang active).
+  // - allSizes: tất cả các size có ở sản phẩm này (dùng `new Set` để loại trùng, hiển thị đầy đủ dãy nút size;
+  //   size nào không có ở màu đang chọn hoặc stock <= 0 sẽ bị làm mờ `disabled`).
   const sizesForColor = variants
     .filter((v) => v.color === selectedColor)
     .map((v) => v.size);
   const allSizes = Array.from(new Set(variants.map((v) => v.size)));
 
+  // Tìm chính xác 1 object biến thể SKU khớp đồng thời `selectedColor` VÀ `selectedSize`
+  // -> từ `currentVariant` này ta lấy được mã SKU, đơn giá riêng và số lượng tồn kho (stock).
   const currentVariant = variants.find(
     (v) => v.color === selectedColor && v.size === selectedSize
   );
 
-  // Ưu tiên hiển thị giá theo biến thể SKU đang chọn, fallback về giá khuyến mãi/giá gốc của sản phẩm
+  // BƯỚC 3 — Tính giá hiển thị (`displayPrice`) theo thứ tự ưu tiên fallback:
+  // 1) Nếu đã chọn được `currentVariant` có giá riêng -> dùng `currentVariant.price`
+  // 2) Nếu chưa có biến thể -> fallback về `product.sale_price` (nếu có khuyến mãi), cuối cùng là `product.base_price`
   const displayPrice =
     (currentVariant && currentVariant.price) ||
     (product.sale_price !== null ? product.sale_price : product.base_price);
 
-  // Gom toàn bộ ảnh thumbnail, gallery và ảnh riêng của các biến thể (loại bỏ trùng lặp)
+  // BƯỚC 4 — Gom toàn bộ ảnh cho thanh thumbnail bên dưới khung ảnh chính:
+  // Kết hợp ảnh đại diện (thumbnail) + mảng ảnh phụ (gallery) + ảnh riêng từng biến thể màu (variant_image),
+  // sau đó lọc bỏ giá trị rỗng (`.filter(Boolean)`) và dùng `new Set(...)` để loại bỏ các URL trùng nhau.
   const galleryImages = Array.from(
     new Set(
       [
@@ -129,7 +145,11 @@ export default function ProductDetailPage() {
     )
   );
 
-  // Xử lý khi chọn màu sắc: giữ nguyên size nếu màu mới có hỗ trợ, nếu không chọn biến thể còn hàng đầu tiên
+  // Xử lý khi người dùng bấm chọn một MÀU SẮC mới:
+  // 1) Cập nhật `selectedColor` sang màu mới.
+  // 2) Tìm biến thể phù hợp nhất ở màu mới theo thứ tự ưu tiên:
+  //    cùng `selectedSize` hiện tại -> biến thể đầu tiên còn hàng (`stock > 0`) -> biến thể đầu tiên bất kỳ.
+  // 3) Nếu biến thể đó có ảnh riêng (`variant_image`) thì đổi luôn ảnh chính bên trái và reset `quantity` về 1.
   function handleSelectColor(colorName) {
     setSelectedColor(colorName);
     const matching = variants.filter((v) => v.color === colorName);
@@ -142,7 +162,10 @@ export default function ProductDetailPage() {
     setQuantity(1);
   }
 
-  // Thêm biến thể SKU đang chọn vào giỏ hàng; nếu redirectToCheckout=true thì chuyển sang /cart
+  // Xử lý nút "Thêm Vào Giỏ Hàng" (redirectToCheckout = false) và nút "Mua Ngay" (redirectToCheckout = true):
+  // - Chặn nếu chưa tìm thấy `currentVariant` hợp lệ hoặc biến thể đã hết hàng (`currentVariant.stock <= 0`).
+  // - Đẩy đầy đủ thông tin biến thể SKU vào CartContext (tự lưu xuống localStorage).
+  // - Nếu bấm "Mua Ngay" thì chuyển thẳng sang trang /cart để khách kiểm tra và tiến hành đặt hàng.
   function handleAddToCart(redirectToCheckout = false) {
     if (!currentVariant) {
       showToast('Vui lòng chọn đầy đủ màu sắc và kích cỡ', 'error');
@@ -216,7 +239,7 @@ export default function ProductDetailPage() {
       {/* === KHU VỰC CHI TIẾT SẢN PHẨM & CHỌN BIẾN THỂ SKU === */}
       {/* Main Product Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* === THƯ VIỆN ẢNH SẢN PHẨM === */}
+        {/* === PHẦN 1: THƯ VIỆN ẢNH SẢN PHẨM === */}
         {/* Ảnh sản phẩm */}
         <div className="lg:col-span-6 space-y-4">
           <div className="aspect-[4/5] bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden">
@@ -244,7 +267,7 @@ export default function ProductDetailPage() {
           )}
         </div>
 
-        {/* === THÔNG TIN GIÁ, CHỌN MÀU/SIZE SKU & NÚT ĐẶT MUA === */}
+        {/* === PHẦN 2: THÔNG TIN GIÁ, CHỌN MÀU/SIZE SKU & NÚT ĐẶT MUA === */}
         {/* Thông tin & Chọn biến thể SKU */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2 border-b border-surface-variant pb-5">
@@ -422,6 +445,7 @@ export default function ProductDetailPage() {
             Mua Ngay &amp; Thanh Toán
           </button>
 
+          {/* === MÔ TẢ CHI TIẾT & CHẤT LIỆU SẢN PHẨM === */}
           {/* Chất liệu & Mô tả */}
           <div className="pt-4 border-t border-surface-variant space-y-3 text-body-md text-on-surface-variant">
             {product.material && (
@@ -434,7 +458,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* === ĐÁNH GIÁ TỪ KHÁCH HÀNG === */}
+      {/* === PHẦN 3: ĐÁNH GIÁ TỪ KHÁCH HÀNG === */}
       {/* Đánh giá từ khách hàng */}
       <section className="pt-10 border-t border-surface-variant space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -485,7 +509,7 @@ export default function ProductDetailPage() {
         )}
       </section>
 
-      {/* === DANH SÁCH SẢN PHẨM LIÊN QUAN === */}
+      {/* === PHẦN 4: DANH SÁCH SẢN PHẨM LIÊN QUAN === */}
       {/* Sản phẩm liên quan */}
       {related.length > 0 && (
         <section className="pt-10 border-t border-surface-variant space-y-6">

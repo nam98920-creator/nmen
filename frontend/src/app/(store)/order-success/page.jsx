@@ -24,8 +24,10 @@ import {
   PAYMENT_STATUS_INFO,
 } from '@/services/api';
 
+// Tách riêng `OrderSuccessContent` để bọc trong `<Suspense>` ở cuối file (bắt buộc khi gọi `useSearchParams` trong Next.js)
 function OrderSuccessContent() {
   const searchParams = useSearchParams();
+  // Đọc tham số `?id=...` từ query string trên URL (do trang /checkout hoặc trang /profile truyền sang)
   const orderId = searchParams.get('id');
 
   // State dữ liệu chi tiết đơn hàng trả về từ Back-end, trạng thái tải và thông báo lỗi
@@ -33,7 +35,8 @@ function OrderSuccessContent() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
-  // Tải thông tin đơn hàng vừa đặt (hoặc đơn hàng mở từ /profile) theo tham số ?id=
+  // useEffect: Chạy khi có `orderId` -> gọi `GET /api/orders/:id` lấy thông tin đơn hàng, danh sách sản phẩm,
+  // trạng thái thanh toán (`payment`) và dữ liệu mã chuyển khoản (`vietqr`) từ Back-end.
   useEffect(() => {
     async function loadOrder() {
       if (!orderId) {
@@ -80,7 +83,13 @@ function OrderSuccessContent() {
   };
   const paymentStatusInfo =
     (payment && PAYMENT_STATUS_INFO[payment.status]) || null;
-  // Điều kiện hiển thị khối mã QR: chọn BANK_QR, chưa thanh toán và đơn chưa bị hủy
+  // Điều kiện `shouldShowQr` quyết định có hiển thị khung ảnh mã VietQR hay không (cần thỏa đủ 4 điều kiện):
+  // 1) Back-end có trả về đối tượng `vietqr` (gồm `qr_url`, `bank_id`, `account_no`, `amount`, `content`, `is_demo`)
+  // 2) Phương thức thanh toán là `BANK_QR` (chuyển khoản, không phải COD)
+  // 3) Đơn chưa được xác nhận thanh toán (`payment.status === 'unpaid'`)
+  // 4) Đơn chưa bị hủy (`order.order_status !== 'cancelled'`)
+  // Lưu ý: Nếu cấu hình ngân hàng thật trong `.env` thì `vietqr.qr_url` là ảnh QR VietQR thật (`is_demo = false`);
+  //        còn ở môi trường học tập mặc định sẽ hiển thị ảnh SVG minh họa (`is_demo = true`).
   const shouldShowQr =
     Boolean(vietqr) &&
     payment &&

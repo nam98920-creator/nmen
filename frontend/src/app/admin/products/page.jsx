@@ -23,7 +23,8 @@ import { fetchApi, formatPrice, FALLBACK_IMG } from '@/services/api';
 import { useToast } from '@/contexts/ToastContext';
 import Modal from '@/components/Modal';
 
-// Giá trị khởi tạo mặc định cho form Sản phẩm
+// Giá trị khởi tạo mặc định (form trắng) khi mở Modal thêm Sản phẩm mới
+// Lưu ý: Các trường số (base_price, sale_price) lưu dạng chuỗi '' để khớp với thẻ <input> HTML, khi gửi API mới ép kiểu Number()
 const EMPTY_PRODUCT = {
   name: '',
   category_id: '',
@@ -35,7 +36,7 @@ const EMPTY_PRODUCT = {
   status: 'active',
 };
 
-// Giá trị khởi tạo mặc định cho form Biến thể SKU
+// Giá trị khởi tạo mặc định cho form thêm Biến thể SKU mới (1 sản phẩm có nhiều SKU theo cặp Màu + Size)
 const EMPTY_VARIANT = {
   sku: '',
   size: 'L',
@@ -47,7 +48,7 @@ const EMPTY_VARIANT = {
   status: 'active',
 };
 
-// Giá trị khởi tạo mặc định cho form Danh mục
+// Giá trị khởi tạo mặc định cho form thêm Danh mục mới (parent_id = '' nghĩa là danh mục cấp 1)
 const EMPTY_CATEGORY = {
   name: '',
   parent_id: '',
@@ -59,35 +60,51 @@ const EMPTY_CATEGORY = {
 
 export default function AdminProductsPage() {
   const { showToast } = useToast();
-  // State chuyển tab (products | categories), danh sách dữ liệu, tìm kiếm và trạng thái tải
+  // --- NHÓM STATE 1: ĐIỀU HƯỚNG TAB, DỮ LIỆU CHÍNH & TÌM KIẾM ---
+  // tab: quyết định đang hiển thị bảng 'products' (Sản phẩm & SKU) hay 'categories' (Danh mục)
   const [tab, setTab] = useState('products');
 
+  // products: danh sách sản phẩm lấy từ Back-end | categories: danh sách danh mục cha-con
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  // search: từ khóa gõ vào ô tìm kiếm sản phẩm (mỗi khi đổi -> useEffect tự gọi lại API lọc)
   const [search, setSearch] = useState('');
+  // loading: bật trạng thái "Đang tải dữ liệu..." trong lúc chờ API trả về
   const [loading, setLoading] = useState(true);
 
-  // Modal Sản phẩm
+  // --- NHÓM STATE 2: MODAL THÊM / SỬA SẢN PHẨM ---
+  // productModalOpen: true thì hiện Modal sản phẩm, false thì ẩn
   const [productModalOpen, setProductModalOpen] = useState(false);
+  // editingProductId: nếu null => đang ở chế độ THÊM MỚI (POST); nếu có ID => đang ở chế độ SỬA (PUT)
   const [editingProductId, setEditingProductId] = useState(null);
+  // productForm: object lưu toàn bộ dữ liệu người dùng đang nhập trong form sản phẩm
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
+  // uploadingImg: true trong lúc đang tải file ảnh lên server để đổi chữ nút thành "Đang tải..."
   const [uploadingImg, setUploadingImg] = useState(false);
 
-  // Modal Quản lý SKU
+  // --- NHÓM STATE 3: MODAL QUẢN LÝ BIẾN THỂ SKU ---
+  // skuProduct: lưu object sản phẩm đang mở xem/sửa SKU (khác null thì Modal SKU tự mở)
   const [skuProduct, setSkuProduct] = useState(null);
+  // variantForm: dữ liệu form thêm/sửa 1 dòng SKU (mã SKU, màu, size, giá, tồn kho)
   const [variantForm, setVariantForm] = useState(EMPTY_VARIANT);
+  // editingVariantId: null => thêm SKU mới; có ID => đang sửa 1 SKU hiện có
   const [editingVariantId, setEditingVariantId] = useState(null);
 
-  // Modal Danh mục
+  // --- NHÓM STATE 4: MODAL THÊM / SỬA DANH MỤC ---
+  // catModalOpen: bật/tắt Modal danh mục | editingCatId: null là thêm mới, có ID là sửa
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingCatId, setEditingCatId] = useState(null);
+  // catForm: dữ liệu form danh mục (tên, danh mục cha, mô tả, trạng thái)
   const [catForm, setCatForm] = useState(EMPTY_CATEGORY);
 
-  // Tải song song danh sách sản phẩm (theo từ khóa tìm kiếm) và danh sách danh mục
+  // Hàm tải dữ liệu chính, bọc trong useCallback để ghi nhớ tham chiếu hàm,
+  // chỉ tạo lại hàm khi `search` (hoặc `showToast`) thay đổi -> tránh useEffect chạy lặp vô hạn.
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      // Nếu có từ khóa tìm kiếm thì mã hóa URL (encodeURIComponent) để tránh lỗi ký tự đặc biệt/dấu tiếng Việt
       const q = search.trim() ? `?search=${encodeURIComponent(search.trim())}&limit=50` : '?limit=50';
+      // Dùng Promise.all để gọi SONG SONG 2 API cùng lúc (nhanh hơn gọi tuần tự từng cái)
       const [prodRes, catRes] = await Promise.all([
         fetchApi(`/api/admin/products${q}`),
         fetchApi('/api/admin/categories'),
@@ -101,11 +118,15 @@ export default function AdminProductsPage() {
     }
   }, [search, showToast]);
 
+  // Chạy loadData() ngay lần đầu mở trang và tự động chạy lại mỗi khi `search` thay đổi
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Upload ảnh lên Backend (/api/admin/upload)
+  // Cơ chế Upload ảnh lên Backend (/api/admin/upload) bằng FormData:
+  // - Vì file ảnh là dữ liệu nhị phân (binary), không gửi được bằng JSON bình thường.
+  // - Ta tạo `new FormData()` và gắn file vào key `'image'` (khớp với middleware Multer bên Back-end).
+  // - Khi server lưu xong và trả về `res.data.url`, gọi callback `onUploaded(url)` để điền link ảnh vào form.
   async function handleUploadImage(file, onUploaded) {
     if (!file) return;
     setUploadingImg(true);
@@ -124,8 +145,11 @@ export default function AdminProductsPage() {
     }
   }
 
-  // --- CRUD SẢN PHẨM ---
-  // Mở Modal thêm mới sản phẩm và gán sẵn danh mục đầu tiên
+  // =========================================================================
+  // NHÓM HÀM CRUD SẢN PHẨM (Thêm mới / Sửa / Lưu / Xóa)
+  // =========================================================================
+
+  // Mở Modal ở chế độ THÊM MỚI sản phẩm: reset editingProductId = null và chọn sẵn danh mục đầu tiên
   function openCreateProduct() {
     setEditingProductId(null);
     setProductForm({
@@ -135,11 +159,12 @@ export default function AdminProductsPage() {
     setProductModalOpen(true);
   }
 
-  // Mở Modal chỉnh sửa sản phẩm và nạp dữ liệu hiện tại vào form
+  // Mở Modal ở chế độ CHỈNH SỬA: lưu ID sản phẩm đang sửa và đổ dữ liệu cũ vào form
   function openEditProduct(p) {
     setEditingProductId(p._id);
     setProductForm({
       name: p.name || '',
+      // category_id từ API có thể đã populate thành object {_id, name} hoặc chỉ là chuỗi ID
       category_id: (p.category_id && p.category_id._id) || p.category_id || '',
       base_price: String(p.base_price || ''),
       sale_price: p.sale_price !== null && p.sale_price !== undefined ? String(p.sale_price) : '',
@@ -151,7 +176,7 @@ export default function AdminProductsPage() {
     setProductModalOpen(true);
   }
 
-  // Lưu thông tin sản phẩm (POST tạo mới hoặc PUT cập nhật)
+  // Xử lý submit form Sản phẩm: chuẩn hóa dữ liệu (trim chuỗi, ép kiểu Number cho giá) rồi gọi POST hoặc PUT
   async function handleSaveProduct(e) {
     e.preventDefault();
     try {
@@ -159,6 +184,7 @@ export default function AdminProductsPage() {
         name: productForm.name.trim(),
         category_id: productForm.category_id,
         base_price: Number(productForm.base_price),
+        // Nếu để trống giá khuyến mãi thì gửi null (nghĩa là sản phẩm không giảm giá)
         sale_price: productForm.sale_price !== '' ? Number(productForm.sale_price) : null,
         material: productForm.material.trim(),
         thumbnail: productForm.thumbnail.trim(),
@@ -166,20 +192,23 @@ export default function AdminProductsPage() {
         status: productForm.status,
       };
       if (editingProductId) {
+        // Có editingProductId -> gọi PUT cập nhật sản phẩm cũ
         await fetchApi(`/api/admin/products/${editingProductId}`, { method: 'PUT', body: payload });
         showToast('Cập nhật sản phẩm thành công!');
       } else {
+        // Không có editingProductId -> gọi POST tạo sản phẩm mới
         await fetchApi('/api/admin/products', { method: 'POST', body: payload });
         showToast('Thêm sản phẩm mới thành công!');
       }
       setProductModalOpen(false);
+      // Tải lại danh sách để bảng ngoài cập nhật ngay dữ liệu mới
       loadData();
     } catch (err) {
       showToast(err.message, 'error');
     }
   }
 
-  // Xóa sản phẩm theo ID và tải lại danh sách
+  // Xóa sản phẩm theo ID (Back-end sẽ xóa kèm các biến thể SKU liên quan) rồi tải lại bảng
   async function handleDeleteProduct(id) {
     try {
       await fetchApi(`/api/admin/products/${id}`, { method: 'DELETE' });
@@ -190,8 +219,11 @@ export default function AdminProductsPage() {
     }
   }
 
-  // --- CRUD BIẾN THỂ SKU ---
-  // Mở Modal quản lý biến thể SKU cho sản phẩm được chọn
+  // =========================================================================
+  // NHÓM HÀM CRUD BIẾN THỂ SKU (Màu sắc / Kích cỡ / Giá / Tồn kho)
+  // =========================================================================
+
+  // Mở Modal quản lý SKU cho sản phẩm `p` và điền sẵn giá bán mặc định từ sản phẩm cha
   async function openSkuModal(p) {
     setSkuProduct(p);
     setEditingVariantId(null);
@@ -201,7 +233,9 @@ export default function AdminProductsPage() {
     });
   }
 
-  // Tải lại chi tiết sản phẩm trong Modal SKU và đồng bộ lại bảng sản phẩm (cập nhật tổng tồn kho)
+  // Sau khi thêm/sửa/xóa 1 SKU:
+  // 1) Gọi GET chi tiết sản phẩm để danh sách SKU bên trong Modal cập nhật ngay lập tức.
+  // 2) Gọi loadData() để bảng Sản phẩm bên ngoài cũng cập nhật lại cột "Số SKU / Tổng tồn kho".
   async function refreshSkuProduct(productId) {
     const res = await fetchApi(`/api/admin/products/${productId}`);
     if (res.data) {
@@ -210,12 +244,13 @@ export default function AdminProductsPage() {
     loadData();
   }
 
-  // Lưu biến thể SKU (thêm mới hoặc cập nhật tồn kho/giá/màu/size)
+  // Lưu biến thể SKU (POST thêm SKU mới hoặc PUT cập nhật SKU đang chọn sửa)
   async function handleSaveVariant(e) {
     e.preventDefault();
     if (!skuProduct) return;
     try {
       const payload = {
+        // Mã SKU luôn tự động viết HOA để đồng nhất (VD: SM-WHT-L)
         sku: variantForm.sku.trim().toUpperCase(),
         size: variantForm.size.trim(),
         color: variantForm.color.trim(),
@@ -239,6 +274,7 @@ export default function AdminProductsPage() {
         });
         showToast('Thêm biến thể SKU thành công!');
       }
+      // Reset form SKU về trạng thái thêm mới để admin có thể nhập tiếp SKU khác nhanh chóng
       setEditingVariantId(null);
       setVariantForm({
         ...EMPTY_VARIANT,
@@ -250,7 +286,7 @@ export default function AdminProductsPage() {
     }
   }
 
-  // Xóa một biến thể SKU khỏi sản phẩm
+  // Xóa một biến thể SKU khỏi sản phẩm đang mở và đồng bộ lại tồn kho
   async function handleDeleteVariant(variantId) {
     if (!skuProduct) return;
     try {
@@ -264,15 +300,18 @@ export default function AdminProductsPage() {
     }
   }
 
-  // --- CRUD DANH MỤC ---
-  // Mở Modal thêm danh mục mới
+  // =========================================================================
+  // NHÓM HÀM CRUD DANH MỤC (Hỗ trợ 2 cấp: Danh mục Cha & Danh mục Con)
+  // =========================================================================
+
+  // Mở Modal thêm danh mục mới với form rỗng
   function openCreateCat() {
     setEditingCatId(null);
     setCatForm(EMPTY_CATEGORY);
     setCatModalOpen(true);
   }
 
-  // Mở Modal chỉnh sửa danh mục hiện có
+  // Mở Modal chỉnh sửa danh mục và nạp dữ liệu hiện tại của danh mục `c` vào form
   function openEditCat(c) {
     setEditingCatId(c._id);
     setCatForm({
@@ -292,6 +331,7 @@ export default function AdminProductsPage() {
     try {
       const payload = {
         name: catForm.name.trim(),
+        // Nếu không chọn danh mục cha (chuỗi rỗng) thì gửi null để đánh dấu là danh mục cấp 1
         parent_id: catForm.parent_id || null,
         description: catForm.description.trim(),
         image_url: catForm.image_url.trim(),
@@ -312,7 +352,7 @@ export default function AdminProductsPage() {
     }
   }
 
-  // Xóa danh mục theo ID
+  // Xóa danh mục theo ID rồi tải lại dữ liệu
   async function handleDeleteCategory(id) {
     try {
       await fetchApi(`/api/admin/categories/${id}`, { method: 'DELETE' });
@@ -354,8 +394,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      {/* === THANH CHUYỂN TAB & Ô TÌM KIẾM === */}
-      {/* Tabs */}
+      {/* === KHU VỰC 1: THANH CHUYỂN TAB & TÌM KIẾM === */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex gap-2">
           <button
@@ -393,8 +432,7 @@ export default function AdminProductsPage() {
         )}
       </div>
 
-      {/* === BẢNG DANH SÁCH SẢN PHẨM & TỔNG TỒN KHO SKU === */}
-      {/* Bảng Sản phẩm */}
+      {/* === TAB 1: DANH SÁCH SẢN PHẨM === */}
       {tab === 'products' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
           <table className="w-full text-left text-body-sm">
@@ -490,8 +528,7 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* === BẢNG DANH SÁCH DANH MỤC CHA - CON === */}
-      {/* Bảng Danh mục */}
+      {/* === TAB 2: DANH SÁCH DANH MỤC === */}
       {tab === 'categories' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
           <table className="w-full text-left text-body-sm">
@@ -546,8 +583,7 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* === MODAL THÊM / SỬA SẢN PHẨM (CÓ UPLOAD ẢNH) === */}
-      {/* Modal Thêm / Sửa Sản phẩm */}
+      {/* === MODAL 1: THÊM / SỬA SẢN PHẨM === */}
       <Modal
         open={productModalOpen}
         onClose={() => setProductModalOpen(false)}
@@ -642,6 +678,7 @@ export default function AdminProductsPage() {
                 placeholder="https://... hoặc /api/uploads/..."
                 className="flex-1 px-3 py-2 rounded-lg border border-surface-variant bg-surface text-body-sm"
               />
+              {/* Nút Chọn ảnh: bọc thẻ <input type="file" className="hidden"> bên trong <label> để bấm vào nút đẹp vẫn mở được cửa sổ chọn file */}
               <label className="px-3.5 py-2 rounded-lg border border-primary text-primary text-body-sm cursor-pointer hover:bg-primary hover:text-on-primary">
                 {uploadingImg ? 'Đang tải...' : 'Chọn ảnh'}
                 <input
@@ -686,8 +723,7 @@ export default function AdminProductsPage() {
         </form>
       </Modal>
 
-      {/* === MODAL QUẢN LÝ BIẾN THỂ SKU THEO SẢN PHẨM === */}
-      {/* Modal Quản lý Biến thể SKU */}
+      {/* === MODAL 2: QUẢN LÝ BIẾN THỂ SKU === */}
       <Modal
         open={Boolean(skuProduct)}
         onClose={() => setSkuProduct(null)}
@@ -835,8 +871,7 @@ export default function AdminProductsPage() {
         )}
       </Modal>
 
-      {/* === MODAL THÊM / SỬA DANH MỤC === */}
-      {/* Modal Thêm / Sửa Danh mục */}
+      {/* === MODAL 3: THÊM / SỬA DANH MỤC === */}
       <Modal
         open={catModalOpen}
         onClose={() => setCatModalOpen(false)}
@@ -862,6 +897,7 @@ export default function AdminProductsPage() {
                 className="w-full px-3 py-2 rounded-lg border border-surface-variant bg-surface text-body-sm"
               >
                 <option value="">Không có (Cấp 1)</option>
+                {/* Chỉ cho chọn các danh mục cấp 1 (!c.parent_id) và loại trừ chính nó (c._id !== editingCatId) để tránh vòng lặp cha-con */}
                 {categories
                   .filter((c) => c._id !== editingCatId && !c.parent_id)
                   .map((c) => (

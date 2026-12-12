@@ -29,7 +29,11 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import Modal from '@/components/Modal';
 
-// Bản đồ luồng chuyển trạng thái đơn hàng hợp lệ từ trạng thái hiện tại
+// Bảng khóa luồng chuyển trạng thái đơn hàng hợp lệ (chỉ cho đi tiến một chiều, không cho quay ngược):
+// - pending (Chờ xác nhận)   -> chỉ được chuyển sang confirmed (Đã xác nhận) hoặc cancelled (Đã hủy)
+// - confirmed (Đã xác nhận)  -> chỉ được chuyển sang shipping (Đang giao) hoặc cancelled (Đã hủy)
+// - shipping (Đang giao)     -> chỉ được chuyển sang completed (Hoàn thành) hoặc cancelled (Đã hủy)
+// - completed / cancelled    -> mảng rỗng [] vì đây là trạng thái KẾT THÚC, tuyệt đối không cho chuyển ngược lại!
 const NEXT_STATUSES = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
@@ -38,7 +42,7 @@ const NEXT_STATUSES = {
   cancelled: [],
 };
 
-// Giá trị khởi tạo mặc định cho form Tạo/Sửa Voucher
+// Giá trị khởi tạo mặc định cho form Tạo/Sửa Mã giảm giá Voucher (mặc định giảm 10%, tối đa 100k, đơn từ 300k)
 const EMPTY_VOUCHER = {
   code: '',
   description: '',
@@ -54,27 +58,34 @@ const EMPTY_VOUCHER = {
 
 export default function AdminOrdersPage() {
   const { showToast } = useToast();
-  // State chuyển tab (orders | vouchers), danh sách đơn hàng, bộ lọc tìm kiếm và danh sách voucher
+  // --- NHÓM STATE 1: ĐIỀU HƯỚNG TAB, DANH SÁCH ĐƠN HÀNG, BỘ LỌC & VOUCHER ---
+  // tab: đang xem 'orders' (Đơn hàng) hay 'vouchers' (Mã giảm giá)
   const [tab, setTab] = useState('orders');
 
+  // orders: danh sách đơn hàng đã lọc | statusFilter: lọc theo trạng thái đơn | search: tìm mã đơn/tên/SĐT
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
+  // vouchers: danh sách mã giảm giá | loading: trạng thái đang tải dữ liệu
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Modal Chi tiết đơn hàng
+  // --- NHÓM STATE 2: MODAL CHI TIẾT & XỬ LÝ ĐƠN HÀNG ---
+  // selectedOrder: lưu dữ liệu chi tiết { order, items, payment } của đơn đang xem; khác null thì Modal tự mở
   const [selectedOrder, setSelectedOrder] = useState(null);
 
-  // Modal Voucher
+  // --- NHÓM STATE 3: MODAL TẠO / SỬA MÃ GIẢM GIÁ VOUCHER ---
+  // voucherModalOpen: bật/tắt Modal | editingVoucherId: null là tạo mới (POST), có ID là sửa (PUT)
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [editingVoucherId, setEditingVoucherId] = useState(null);
   const [voucherForm, setVoucherForm] = useState(EMPTY_VOUCHER);
 
-  // Tải song song danh sách đơn hàng (theo bộ lọc status/search) và danh sách mã giảm giá Voucher
+  // Tải SONG SONG danh sách đơn hàng (theo bộ lọc statusFilter & search) và danh sách Voucher bằng Promise.all.
+  // Bọc trong useCallback để chỉ tạo lại hàm khi statusFilter hoặc search thay đổi.
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      // Dùng URLSearchParams để tự động ghép chuỗi query string an toàn (VD: ?limit=50&status=pending&search=NMEN)
       const params = new URLSearchParams({ limit: '50' });
       if (statusFilter) params.set('status', statusFilter);
       if (search.trim()) params.set('search', search.trim());
@@ -92,11 +103,16 @@ export default function AdminOrdersPage() {
     }
   }, [statusFilter, search, showToast]);
 
+  // Chạy loadData() ngay khi vào trang và tự động gọi lại mỗi khi Admin đổi bộ lọc trạng thái hoặc gõ ô tìm kiếm
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Mở Modal xem chi tiết đơn hàng (bao gồm items và bản ghi Payment)
+  // =========================================================================
+  // NHÓM HÀM XỬ LÝ ĐƠN HÀNG & XÁC NHẬN THANH TOÁN
+  // =========================================================================
+
+  // Gọi API lấy đầy đủ thông tin 1 đơn hàng (gồm thông tin người nhận, danh sách món hàng items và bản ghi thanh toán payment) để mở Modal
   async function openOrderDetail(orderId) {
     try {
       const res = await fetchApi(`/api/admin/orders/${orderId}`);
@@ -106,7 +122,9 @@ export default function AdminOrdersPage() {
     }
   }
 
-  // Chuyển trạng thái đơn hàng (nếu chuyển sang cancelled Back-end sẽ hoàn tồn kho SKU và ghi thông báo)
+  // Đổi trạng thái đơn hàng theo luồng hợp lệ NEXT_STATUSES (PATCH /api/admin/orders/:id/status):
+  // - Nếu chuyển sang 'cancelled', Back-end tự động CỘNG HOÀN lại tồn kho SKU cho từng món trong đơn và gửi thông báo cho khách.
+  // - Sau khi đổi xong, gọi loadData() cập nhật bảng ngoài và gọi openOrderDetail() để Modal đang mở cũng thấy trạng thái mới.
   async function handleChangeOrderStatus(orderId, nextStatus) {
     try {
       await fetchApi(`/api/admin/orders/${orderId}/status`, {
@@ -126,7 +144,9 @@ export default function AdminOrdersPage() {
     }
   }
 
-  // Cập nhật trạng thái thanh toán (Chưa thanh toán / Đã thanh toán / Hoàn tiền) cho đơn hàng
+  // Cập nhật trạng thái thanh toán (PATCH /api/admin/orders/:id/payment):
+  // - Dùng khi Admin đối soát sao kê ngân hàng thấy khách đã chuyển khoản VietQR -> bấm "Đã thanh toán" ('paid'),
+  //   hoặc xác nhận đã thu tiền COD, hoặc đánh dấu "Đã hoàn tiền" ('refunded') khi hủy đơn đã trả trước.
   async function handleChangePaymentStatus(orderId, nextPayStatus) {
     try {
       await fetchApi(`/api/admin/orders/${orderId}/payment`, {
@@ -143,15 +163,18 @@ export default function AdminOrdersPage() {
     }
   }
 
-  // --- CRUD VOUCHER ---
-  // Mở Modal tạo mã giảm giá Voucher mới
+  // =========================================================================
+  // NHÓM HÀM CRUD MÃ GIẢM GIÁ VOUCHER (Tạo mới / Sửa / Lưu / Xóa)
+  // =========================================================================
+
+  // Mở Modal ở chế độ TẠO MỚI Voucher với giá trị mặc định
   function openCreateVoucher() {
     setEditingVoucherId(null);
     setVoucherForm(EMPTY_VOUCHER);
     setVoucherModalOpen(true);
   }
 
-  // Mở Modal chỉnh sửa Voucher và nạp dữ liệu hiện tại vào form
+  // Mở Modal ở chế độ CHỈNH SỬA Voucher và nạp dữ liệu cũ vào form
   function openEditVoucher(v) {
     setEditingVoucherId(v._id);
     setVoucherForm({
@@ -162,6 +185,7 @@ export default function AdminOrdersPage() {
       max_discount: String(v.max_discount || 0),
       min_order_value: String(v.min_order_value || 0),
       usage_limit: String(v.usage_limit || 100),
+      // Cắt 10 ký tự đầu của chuỗi ngày ISO (VD: "2026-01-01T00:00:00.000Z" -> "2026-01-01") để tương thích với <input type="date">
       start_date: v.start_date ? String(v.start_date).slice(0, 10) : '2026-01-01',
       end_date: v.end_date ? String(v.end_date).slice(0, 10) : '2026-12-31',
       status: v.status || 'active',
@@ -169,7 +193,7 @@ export default function AdminOrdersPage() {
     setVoucherModalOpen(true);
   }
 
-  // Lưu mã giảm giá Voucher (POST tạo mới hoặc PUT cập nhật)
+  // Lưu mã giảm giá Voucher (POST tạo mới hoặc PUT cập nhật), tự viết HOA mã code và ép kiểu Number cho các trường số
   async function handleSaveVoucher(e) {
     e.preventDefault();
     try {
@@ -199,7 +223,7 @@ export default function AdminOrdersPage() {
     }
   }
 
-  // Xóa mã giảm giá Voucher theo ID
+  // Xóa mã giảm giá Voucher theo ID rồi tải lại danh sách
   async function handleDeleteVoucher(id) {
     try {
       await fetchApi(`/api/admin/vouchers/${id}`, { method: 'DELETE' });
@@ -233,8 +257,7 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
-      {/* === THANH CHUYỂN TAB & BỘ LỌC ĐƠN HÀNG === */}
-      {/* Tabs & Filter */}
+      {/* === KHU VỰC 1: THANH CHUYỂN TAB & BỘ LỌC TÌM KIẾM ĐƠN HÀNG === */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex gap-2">
           <button
@@ -286,8 +309,7 @@ export default function AdminOrdersPage() {
         )}
       </div>
 
-      {/* === BẢNG DANH SÁCH ĐƠN HÀNG === */}
-      {/* Bảng Đơn hàng */}
+      {/* === TAB 1: DANH SÁCH ĐƠN HÀNG === */}
       {tab === 'orders' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
           <table className="w-full text-left text-body-sm">
@@ -358,8 +380,7 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* === BẢNG DANH SÁCH MÃ GIẢM GIÁ VOUCHER === */}
-      {/* Bảng Voucher */}
+      {/* === TAB 2: DANH SÁCH MÃ GIẢM GIÁ VOUCHER === */}
       {tab === 'vouchers' && (
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl overflow-x-auto">
           <table className="w-full text-left text-body-sm">
@@ -427,8 +448,7 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* === MODAL CHI TIẾT ĐƠN HÀNG, CHUYỂN TRẠNG THÁI & XÁC NHẬN THANH TOÁN === */}
-      {/* Modal Chi tiết & Xử lý Đơn hàng */}
+      {/* === MODAL 1: CHI TIẾT ĐƠN HÀNG, CHUYỂN TRẠNG THÁI & XÁC NHẬN THANH TOÁN === */}
       <Modal
         open={Boolean(selectedOrder)}
         onClose={() => setSelectedOrder(null)}
@@ -497,7 +517,7 @@ export default function AdminOrdersPage() {
               </p>
             </div>
 
-            {/* Hành động chuyển trạng thái đơn */}
+            {/* Khu vực thao tác: chỉ render các nút chuyển trạng thái có trong NEXT_STATUSES để khóa luồng hợp lệ */}
             <div className="pt-4 border-t border-surface-variant space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-primary mr-2">Chuyển trạng thái đơn:</span>
@@ -521,6 +541,7 @@ export default function AdminOrdersPage() {
                 )}
               </div>
 
+              {/* Nút cập nhật thanh toán (dùng để Admin xác nhận đã nhận tiền VietQR / COD hoặc hoàn tiền) */}
               {selectedOrder.payment && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-primary mr-2">Cập nhật thanh toán:</span>
@@ -542,8 +563,7 @@ export default function AdminOrdersPage() {
         )}
       </Modal>
 
-      {/* === MODAL TẠO / CHỈNH SỬA MÃ GIẢM GIÁ VOUCHER === */}
-      {/* Modal Tạo / Sửa Voucher */}
+      {/* === MODAL 2: TẠO / CHỈNH SỬA MÃ GIẢM GIÁ VOUCHER === */}
       <Modal
         open={voucherModalOpen}
         onClose={() => setVoucherModalOpen(false)}

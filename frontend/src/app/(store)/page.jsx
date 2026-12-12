@@ -35,7 +35,10 @@ export default function HomePage() {
   // Danh sách 3 bài viết cẩm nang mới nhất
   const [posts, setPosts] = useState([]);
 
-  // Gọi đồng thời 5 API bằng Promise.all khi trang chủ được mount
+  // useEffect — Gọi song song 5 API trang chủ bằng `Promise.all` ngay khi người dùng mở trang `/`:
+  // - Tại sao dùng `Promise.all` thay vì `await` từng dòng một?
+  //   -> Vì 5 API này độc lập nhau; chạy song song giúp thời gian tải trang chủ nhanh gấp ~3-5 lần
+  //      thay vì phải chờ API trước xong mới gọi API sau.
   useEffect(() => {
     async function loadHomeData() {
       try {
@@ -48,7 +51,7 @@ export default function HomePage() {
         ]);
         setBanners(bannerRes.data || []);
         setVouchers(voucherRes.data || []);
-        // Chỉ lấy danh mục cấp 1 để hiển thị lưới danh mục nổi bật trên trang chủ
+        // Chỉ lọc lấy danh mục cấp cha (`!c.parent_id`) để hiển thị 4 thẻ danh mục lớn ở PHẦN 3
         setCategories((catRes.data || []).filter((c) => !c.parent_id));
         setBestSellers((featuredRes.data && featuredRes.data.bestSellers) || []);
         setNewest((featuredRes.data && featuredRes.data.newest) || []);
@@ -62,7 +65,9 @@ export default function HomePage() {
     loadHomeData();
   }, [showToast]);
 
-  /** Sao chép mã voucher vào clipboard và hiển thị thông báo toast */
+  // Xử lý nút "Sao chép" trên mỗi thẻ Voucher (PHẦN 2):
+  // Dùng Web Clipboard API (`navigator.clipboard.writeText`) để copy mã (VD: NMEN50) vào bộ nhớ tạm
+  // giúp khách dán nhanh vào ô nhập mã ở trang `/checkout`, rồi bật thông báo Toast xác nhận.
   function handleCopyVoucher(code) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code);

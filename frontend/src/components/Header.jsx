@@ -98,17 +98,19 @@ function MobileNav({ onClose }) {
 
 export default function Header() {
   const router = useRouter();
-  // Thông tin khách hàng, mảng ID yêu thích và hàm đăng xuất từ AuthContext
+  // Lấy thông tin tài khoản (`user`), mảng ID sản phẩm yêu thích (`wishlistIds`) và hàm đăng xuất (`logout`) từ AuthContext
+  // -> Mọi thay đổi đăng nhập/yêu thích ở bất kỳ trang nào đều tự động cập nhật ngay lên Header này.
   const { user, wishlistIds, logout } = useAuth();
-  // Tổng số lượng sản phẩm trong giỏ hàng từ CartContext
+  // Lấy tổng số lượng sản phẩm đang có trong giỏ (`totalItems`) từ CartContext để hiển thị huy hiệu số tròn trên icon túi mua sắm
   const { totalItems } = useCart();
 
-  // Từ khóa tìm kiếm nhập trên thanh search
+  // State lưu từ khóa đang gõ ở thanh tìm kiếm và trạng thái đóng/mở menu ngăn kéo trên màn hình Mobile
   const [keyword, setKeyword] = useState('');
-  // Trạng thái đóng/mở menu ngăn kéo trên thiết bị di động
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  /** Xử lý submit form tìm kiếm: điều hướng sang `/products` kèm query `search` nếu có từ khóa */
+  // Xử lý khi khách nhấn Enter hoặc bấm kính lúp ở thanh tìm kiếm:
+  // - Đẩy từ khóa sang trang `/products?search=...` (dùng `encodeURIComponent` để không lỗi dấu tiếng Việt/khoảng trắng).
+  // - Nếu ô tìm kiếm trống -> mở trang `/products` hiển thị toàn bộ sản phẩm; đồng thời đóng Mobile Drawer nếu đang mở.
   function handleSearchSubmit(e) {
     e.preventDefault();
     const trimmed = keyword.trim();
@@ -164,7 +166,7 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-            {/* Search Bar */}
+            {/* Thanh tìm kiếm Desktop: đẩy từ khóa sang /products?search=... */}
             <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-44 xl:w-48 2xl:w-60">
               <input
                 type="text"
@@ -182,7 +184,7 @@ export default function Header() {
               </button>
             </form>
 
-            {/* Wishlist */}
+            {/* Biểu tượng Yêu thích kèm huy hiệu số lượng `wishlistIds.length` (chỉ hiện khi > 0) */}
             <Link
               href="/wishlist"
               title="Danh sách yêu thích"
@@ -196,7 +198,7 @@ export default function Header() {
               )}
             </Link>
 
-            {/* Cart */}
+            {/* Biểu tượng Giỏ hàng kèm huy hiệu tổng số sản phẩm `totalItems` từ CartContext (chỉ hiện khi > 0) */}
             <Link
               href="/cart"
               title="Giỏ hàng"
@@ -210,7 +212,7 @@ export default function Header() {
               )}
             </Link>
 
-            {/* User Action */}
+            {/* Khu vực Tài khoản: đã đăng nhập thì hiện tên (link sang /profile) + nút Đăng xuất (`logout`); chưa đăng nhập thì hiện link /login */}
             <div className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-surface-variant shrink-0">
               {user ? (
                 <>

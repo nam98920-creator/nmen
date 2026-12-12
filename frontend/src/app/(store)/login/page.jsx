@@ -20,7 +20,11 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 
-// Chỉ cho phép chuyển hướng tới đường dẫn nội bộ của Storefront (chặn Open Redirect và /admin)
+// Hàm kiểm tra đường dẫn chuyển hướng an toàn sau khi đăng nhập (`getSafeRedirectTarget`):
+// - Chống lỗ hổng Open Redirect: nếu kẻ xấu gửi link `/login?redirect=https://web-gia-mao.com` hoặc `//web-gia-mao.com`,
+//   điều kiện `startsWith('/') && !startsWith('//')` sẽ chặn lại và đẩy về trang chủ `/`.
+// - Chặn chuyển nhầm sang `/admin`: trang `/login` này chỉ dành cho Khách hàng (Storefront),
+//   nên nếu `redirectTo` trỏ vào `/admin` cũng tự động đưa về `/`.
 function getSafeRedirectTarget(redirectTo) {
   const isSafeInternalPath =
     typeof redirectTo === 'string' && redirectTo.startsWith('/') && !redirectTo.startsWith('//');
@@ -32,15 +36,20 @@ function getSafeRedirectTarget(redirectTo) {
   return '/';
 }
 
+// Tách riêng `LoginContent` để bọc trong `<Suspense>` ở cuối file (bắt buộc khi dùng `useSearchParams` trong Next.js)
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Lấy tham số ?redirect=... trên URL (VD: khi khách vào /checkout chưa đăng nhập sẽ bị đẩy về /login?redirect=/checkout)
   const redirectTo = searchParams.get('redirect') || '';
 
   const { user, login, register } = useAuth();
   const { showToast } = useToast();
 
-  // State chuyển tab login/register, trạng thái gửi form và thông báo lỗi
+  // Nhóm state điều khiển giao diện:
+  // - tab: 'login' (hiện Form Đăng Nhập) hoặc 'register' (hiện Form Đăng Ký Thành Viên)
+  // - submitting: khóa nút submit khi đang gọi API tránh bấm đúp
+  // - errorMsg: hiển thị khung thông báo lỗi ngay phía trên form
   const [tab, setTab] = useState('login');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -186,7 +195,7 @@ function LoginContent() {
 
           {tab === 'login' ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              {/* === FORM ĐĂNG NHẬP KHÁCH HÀNG === */}
+              {/* === PHẦN 1: FORM ĐĂNG NHẬP KHÁCH HÀNG === */}
               <div>
                 <label className="block text-body-sm font-medium text-primary mb-1.5">
                   Email đăng nhập
@@ -236,7 +245,7 @@ function LoginContent() {
             </form>
           ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              {/* === FORM ĐĂNG KÝ THÀNH VIÊN MỚI === */}
+              {/* === PHẦN 2: FORM ĐĂNG KÝ THÀNH VIÊN MỚI === */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-body-sm font-medium text-primary mb-1">

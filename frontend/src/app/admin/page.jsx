@@ -19,12 +19,17 @@ import Link from 'next/link';
 import { fetchApi, formatPrice, formatDateTime, ORDER_STATUS_INFO } from '@/services/api';
 
 export default function AdminDashboardPage() {
-  // State năm báo cáo đang chọn, dữ liệu thống kê tổng hợp và trạng thái tải
+  // === NHÓM STATE QUẢN LÝ DỮ LIỆU DASHBOARD ===
+  // - `year`: Năm báo cáo đang chọn (mặc định là năm hiện tại theo đồng hồ máy tính)
+  // - `stats`: Object chứa toàn bộ dữ liệu thống kê Back-end trả về (kpi, doanh thu 12 tháng, top SP, tồn kho thấp, đơn chờ duyệt)
+  // - `loading`: Trạng thái đang gọi API để hiển thị dòng "Đang tải báo cáo thống kê..."
   const [year, setYear] = useState(new Date().getFullYear());
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Tải lại báo cáo thống kê từ Back-end mỗi khi thay đổi năm báo cáo
+  // === GỌI API THỐNG KÊ TỔNG HỢP ===
+  // useEffect chạy lần đầu khi mở trang `/admin` và tự chạy lại mỗi khi người dùng đổi `year` ở ô chọn năm.
+  // Gọi 1 API duy nhất `GET /api/admin/statistics?year=...` để lấy trọn bộ số liệu cho cả Dashboard (tiết kiệm số lần gọi mạng).
   useEffect(() => {
     async function loadStats() {
       setLoading(true);
@@ -40,14 +45,17 @@ export default function AdminDashboardPage() {
     loadStats();
   }, [year]);
 
+  // Trạng thái đang tải dữ liệu từ Back-end
   if (loading) {
     return <div className="py-16 text-center text-outline">Đang tải báo cáo thống kê...</div>;
   }
 
+  // Trạng thái lỗi hoặc không có dữ liệu trả về
   if (!stats) {
     return <div className="py-16 text-center text-error">Không thể tải dữ liệu thống kê.</div>;
   }
 
+  // Giải nén (destructuring) các khối dữ liệu con từ `stats`, gán mảng rỗng mặc định để tránh lỗi `.map()` khi dữ liệu trống
   const {
     kpi,
     monthly_revenue = [],
@@ -57,12 +65,13 @@ export default function AdminDashboardPage() {
     recent_pending_orders = [],
   } = stats;
 
-  // Tính giá trị doanh thu tháng lớn nhất để chuẩn hóa chiều cao (%) các cột biểu đồ
+  // Tìm tháng có doanh thu cao nhất trong năm để làm mốc 100% chiều cao cho biểu đồ cột 12 tháng.
+  // Dùng `Math.max(1, ...)` để tránh lỗi chia cho 0 khi cả năm chưa có doanh thu nào.
   const maxMonthlyRevenue = Math.max(1, ...monthly_revenue.map((m) => m.revenue || 0));
 
   return (
     <div className="space-y-8">
-      {/* === HEADER DASHBOARD & BỘ CHỌN NĂM BÁO CÁO === */}
+      {/* === PHẦN 1: HEADER DASHBOARD & BỘ CHỌN NĂM BÁO CÁO === */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-surface-variant pb-4">
         <div>
           <span className="text-label-md uppercase tracking-widest text-secondary">
@@ -88,9 +97,9 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* === 4 THẺ CHỈ SỐ KPI TỔNG QUAN === */}
-      {/* 4 Thẻ KPI */}
+      {/* === PHẦN 2: 4 THẺ CHỈ SỐ KPI TỔNG QUAN (DOANH THU - ĐƠN HÀNG - KHÁCH HÀNG - SẢN PHẨM/TỒN KHO) === */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        {/* Thẻ KPI 1: Tổng doanh thu cả năm đang chọn & doanh thu tháng hiện tại */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-1">
           <p className="text-label-sm uppercase text-outline">Doanh thu năm {year}</p>
           <p className="text-2xl font-bold text-primary">{formatPrice(kpi.total_year_revenue)}</p>
@@ -99,6 +108,7 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
+        {/* Thẻ KPI 2: Tổng số đơn hàng & số đơn đang chờ Admin xác nhận */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-1">
           <p className="text-label-sm uppercase text-outline">Tổng đơn hàng</p>
           <p className="text-2xl font-bold text-primary">{kpi.total_orders}</p>
@@ -107,6 +117,7 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
+        {/* Thẻ KPI 3: Tổng tài khoản khách hàng & lượng khách đăng ký mới trong 7 ngày gần nhất */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-1">
           <p className="text-label-sm uppercase text-outline">Khách hàng</p>
           <p className="text-2xl font-bold text-primary">{kpi.total_customers}</p>
@@ -115,6 +126,7 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
+        {/* Thẻ KPI 4: Tổng số sản phẩm đang kinh doanh & số lượng SKU có tồn kho thấp (<= 5) */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-5 space-y-1">
           <p className="text-label-sm uppercase text-outline">Sản phẩm &amp; Tồn kho</p>
           <p className="text-2xl font-bold text-primary">{kpi.total_products} SP</p>
@@ -124,13 +136,14 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* === BIỂU ĐỒ DOANH THU 12 THÁNG & TỶ LỆ TRẠNG THÁI ĐƠN HÀNG === */}
-      {/* Biểu đồ doanh thu 12 tháng & Trạng thái đơn hàng */}
+      {/* === PHẦN 3: BIỂU ĐỒ CỘT DOANH THU 12 THÁNG & TỶ LỆ TRẠNG THÁI ĐƠN HÀNG === */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Cột trái (8/12): Biểu đồ cột doanh thu 12 tháng tự dựng bằng CSS Flexbox (không cần thư viện chart nặng) */}
         <div className="xl:col-span-8 bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-5">
           <h2 className="text-title-lg text-primary">Biểu Đồ Doanh Thu 12 Tháng ({year})</h2>
           <div className="grid grid-cols-12 gap-2 items-end h-56 pt-6">
             {monthly_revenue.map((m) => {
+              // Tính % chiều cao cột so với tháng cao nhất; tháng có doanh thu > 0 tối thiểu 8% để dễ nhìn & di chuột xem tooltip
               const percent = Math.round(((m.revenue || 0) / maxMonthlyRevenue) * 100);
               return (
                 <div key={m.month} className="flex flex-col items-center gap-1.5 h-full justify-end">
@@ -146,6 +159,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Cột phải (4/12): Thanh tiến độ (progress bar) thể hiện tỷ lệ % của từng trạng thái đơn hàng */}
         <div className="xl:col-span-4 bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
           <h2 className="text-title-lg text-primary">Tỷ Lệ Trạng Thái Đơn</h2>
           <div className="space-y-3">
@@ -172,9 +186,9 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* === TOP 5 SẢN PHẨM BÁN CHẠY & CẢNH BÁO TỒN KHO THẤP === */}
-      {/* Top 5 sản phẩm bán chạy & Cảnh báo tồn kho thấp */}
+      {/* === PHẦN 4: TOP 5 SẢN PHẨM BÁN CHẠY & BẢNG CẢNH BÁO SKU TỒN KHO THẤP (<= 5) === */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {/* Bảng trái: Top 5 sản phẩm có số lượng đã bán (sold_count) cao nhất kèm tổng tồn kho hiện tại */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
           <h2 className="text-title-lg text-primary">Top 5 Sản Phẩm Bán Chạy</h2>
           <div className="overflow-x-auto">
@@ -199,6 +213,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Bảng phải: Cảnh báo các biến thể SKU sắp hết hàng (stock <= 5), hiển thị tối đa 6 dòng + link nhanh sang trang Nhập kho */}
         <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-title-lg text-primary">Cảnh Báo Biến Thể Sắp Hết (≤ 5)</h2>
@@ -235,8 +250,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* === BẢNG ĐƠN HÀNG CHỜ XÁC NHẬN MỚI NHẤT === */}
-      {/* Đơn hàng chờ xác nhận mới nhất */}
+      {/* === PHẦN 5: BẢNG ĐƠN HÀNG CHỜ XÁC NHẬN MỚI NHẤT (TRẠNG THÁI PENDING) === */}
       <div className="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-title-lg text-primary">Đơn Hàng Chờ Xác Nhận Mới Nhất</h2>
