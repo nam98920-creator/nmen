@@ -9,7 +9,8 @@
  */
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import { fetchApi } from '@/services/api';
 
 const CartContext = createContext(null);
 /** Khóa lưu trữ giỏ hàng trong localStorage */
@@ -20,6 +21,10 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState([]);
   // Cờ đánh dấu đã đọc xong dữ liệu từ localStorage ở phía client (tránh ghi đè lúc SSR/hydration)
   const [hydrated, setHydrated] = useState(false);
+
+  // Ref giữ danh sách `items` mới nhất để hàm `refreshCart` không bị stale closure
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   // Khôi phục giỏ hàng từ localStorage khi component mount lần đầu trên trình duyệt
   useEffect(() => {
@@ -54,7 +59,8 @@ export function CartProvider({ children }) {
    */
   function addToCart(newItem) {
     const qtyToAdd = Math.max(1, Number(newItem.quantity) || 1);
-    const maxStock = Number(newItem.stock) || 99;
+    const parsedStock = Number(newItem.stock);
+    const maxStock = Number.isFinite(parsedStock) && parsedStock > 0 ? parsedStock : 99;
 
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.variant_id === newItem.variant_id);
@@ -74,7 +80,8 @@ export function CartProvider({ children }) {
     setItems((prev) =>
       prev.map((item) => {
         if (item.variant_id !== variantId) return item;
-        const maxStock = Math.max(1, Number(item.stock) || 99);
+        const parsedStock = Number(item.stock);
+        const maxStock = Number.isFinite(parsedStock) && parsedStock > 0 ? parsedStock : 1;
         return { ...item, quantity: Math.max(1, Math.min(qty, maxStock)) };
       })
     );
@@ -91,9 +98,55 @@ export function CartProvider({ children }) {
   }
 
   /** Ghi đè danh sách giỏ hàng bằng dữ liệu giá/tồn kho mới nhất đã được Backend kiểm tra */
-  function syncItems(validatedItems) {
+  const syncItems = useCallback((validatedItems) => {
     setItems(validatedItems);
-  }
+  }, []);
+
+  /** Đồng bộ lại đơn giá & tồn kho mới nhất của giỏ hàng từ Backend (`POST /api/cart/validate`) */
+  const refreshCart = useCallback(async () => {
+    const currentItems = itemsRef.current;
+    if (!currentItems.length) {
+      return { items: [], warnings: [], priceChanged: false };
+    }
+
+    const res = await fetchApi('/api/cart/validate', {
+      method: 'POST',
+      body: {
+        items: currentItems.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
+      },
+    });
+
+    const checked = (res.data && res.data.items) || [];
+    const warnings = checked.filter((i) => i.warning).map((i) => i.warning);
+    let priceChanged = false;
+
+    const validList = checked
+      .filter((i) => i.available && i.adjusted_quantity > 0)
+      .map((i) => {
+        const old = currentItems.find((o) => String(o.variant_id) === String(i.variant_id)) || {};
+        const nextPrice = i.unit_price !== undefined ? i.unit_price : old.price;
+        if (old.price !== undefined && Number(old.price) !== Number(nextPrice)) {
+          priceChanged = true;
+        }
+        return {
+          ...old,
+          variant_id: i.variant_id,
+          product_id: i.product_id || old.product_id,
+          name: i.product_name || old.name,
+          slug: i.slug || old.slug,
+          thumbnail: i.thumbnail || old.thumbnail,
+          sku: i.sku || old.sku,
+          size: i.size || old.size,
+          color: i.color || old.color,
+          price: nextPrice,
+          stock: i.stock !== undefined ? i.stock : old.stock,
+          quantity: i.adjusted_quantity,
+        };
+      });
+
+    setItems(validList);
+    return { items: validList, warnings, priceChanged };
+  }, []);
 
   // Tổng số sản phẩm (cộng dồn quantity) hiển thị trên icon túi xách ở Header
   const totalItems = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
@@ -115,6 +168,7 @@ export function CartProvider({ children }) {
         removeItem,
         clearCart,
         syncItems,
+        refreshCart,
       }}
     >
       {children}

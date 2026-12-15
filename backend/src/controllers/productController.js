@@ -86,6 +86,37 @@ function makeSlug(text) {
  * @returns {Promise<Array<object>>} Mảng sản phẩm đã được làm giàu dữ liệu.
  */
 /**
+ * Helper tính giá hiệu lực hiển thị của sản phẩm dựa trên các biến thể đang hoạt động (`status === 'active'`).
+ * Nếu sản phẩm chưa có biến thể active thì fallback về `sale_price` (nếu có) hoặc `base_price`.
+ */
+function computeEffectivePriceInfo(product, variants = []) {
+  const activePrices = (variants || [])
+    .filter((v) => v && v.status !== 'inactive' && typeof v.price === 'number' && Number.isFinite(v.price))
+    .map((v) => v.price);
+
+  const fallbackPrice =
+    product.sale_price !== null && product.sale_price !== undefined
+      ? product.sale_price
+      : product.base_price;
+
+  if (activePrices.length > 0) {
+    const min_variant_price = Math.min(...activePrices);
+    const max_variant_price = Math.max(...activePrices);
+    return {
+      effective_price: min_variant_price,
+      min_variant_price,
+      max_variant_price,
+    };
+  }
+
+  return {
+    effective_price: fallbackPrice,
+    min_variant_price: null,
+    max_variant_price: null,
+  };
+}
+
+/**
  * Gắn thêm danh sách biến thể, tổng tồn kho và điểm đánh giá cho danh sách sản phẩm.
  */
 async function attachProductMeta(products, includeInactiveVariants = false) {
@@ -120,9 +151,13 @@ async function attachProductMeta(products, includeInactiveVariants = false) {
   return products.map((p) => {
     const pid = String(p._id);
     const pVariants = variantMap[pid] || [];
+    const activeVariants = includeInactiveVariants
+      ? pVariants.filter((v) => v.status === 'active')
+      : pVariants;
     const total_stock = pVariants.reduce((sum, v) => sum + (v.stock || 0), 0);
     const rev = reviewMap[pid] || { sum: 0, count: 0 };
     const avg_rating = rev.count > 0 ? Number((rev.sum / rev.count).toFixed(1)) : 0;
+    const priceInfo = computeEffectivePriceInfo(p, activeVariants);
 
     return {
       ...p,
@@ -130,6 +165,7 @@ async function attachProductMeta(products, includeInactiveVariants = false) {
       total_stock,
       avg_rating,
       review_count: rev.count,
+      ...priceInfo,
     };
   });
 }
@@ -194,38 +230,66 @@ async function getProducts(req, res, next) {
       filter._id = { $in: matchedProductIds };
     }
 
-    // Lọc theo khoảng giá bán hiệu lực (ưu tiên sale_price nếu có)
+    // Lọc theo khoảng giá bán hiệu lực (tính từ giá biến thể SKU active, fallback về sale_price/base_price)
     const minP = minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
     const maxP = maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
-    if ((minP !== null && Number.isFinite(minP)) || (maxP !== null && Number.isFinite(maxP))) {
-      const priceRange = {};
-      if (minP !== null && Number.isFinite(minP)) priceRange.$gte = minP;
-      if (maxP !== null && Number.isFinite(maxP)) priceRange.$lte = maxP;
-
-      filter.$and = filter.$and || [];
-      filter.$and.push({
-        $or: [
-          { sale_price: { $ne: null, ...priceRange } },
-          { sale_price: null, base_price: priceRange },
-        ],
-      });
-    }
+    const hasMinP = minP !== null && Number.isFinite(minP);
+    const hasMaxP = maxP !== null && Number.isFinite(maxP);
+    const hasPriceFilter = hasMinP || hasMaxP;
 
     let products = [];
     let total = 0;
 
-    if (sort === 'price_asc' || sort === 'price_desc') {
+    if (hasPriceFilter || sort === 'price_asc' || sort === 'price_desc') {
       const allMatched = await Product.find(filter)
         .populate('category_id', 'name slug')
         .lean();
-      allMatched.sort((a, b) => {
-        const pa = a.sale_price !== null ? a.sale_price : a.base_price;
-        const pb = b.sale_price !== null ? b.sale_price : b.base_price;
-        return sort === 'price_asc' ? pa - pb : pb - pa;
+
+      const matchedIds = allMatched.map((p) => p._id);
+      const activeVariants = matchedIds.length
+        ? await ProductVariant.find({ product_id: { $in: matchedIds }, status: 'active' })
+            .select('product_id price status')
+            .lean()
+        : [];
+
+      const activeVariantMap = {};
+      for (const v of activeVariants) {
+        const pid = String(v.product_id);
+        if (!activeVariantMap[pid]) activeVariantMap[pid] = [];
+        activeVariantMap[pid].push(v);
+      }
+
+      let scored = allMatched.map((p) => {
+        const pInfo = computeEffectivePriceInfo(p, activeVariantMap[String(p._id)] || []);
+        return { product: p, effectivePrice: pInfo.effective_price };
       });
-      total = allMatched.length;
+
+      if (hasMinP) {
+        scored = scored.filter((item) => item.effectivePrice >= minP);
+      }
+      if (hasMaxP) {
+        scored = scored.filter((item) => item.effectivePrice <= maxP);
+      }
+
+      if (sort === 'price_asc' || sort === 'price_desc') {
+        scored.sort((a, b) =>
+          sort === 'price_asc'
+            ? a.effectivePrice - b.effectivePrice
+            : b.effectivePrice - a.effectivePrice
+        );
+      } else if (sort === 'best_seller' || sort === 'bestseller') {
+        scored.sort((a, b) => {
+          const soldDiff = (b.product.sold_count || 0) - (a.product.sold_count || 0);
+          if (soldDiff !== 0) return soldDiff;
+          return new Date(b.product.created_at) - new Date(a.product.created_at);
+        });
+      } else {
+        scored.sort((a, b) => new Date(b.product.created_at) - new Date(a.product.created_at));
+      }
+
+      total = scored.length;
       const start = (page - 1) * limit;
-      products = allMatched.slice(start, start + limit);
+      products = scored.slice(start, start + limit).map((item) => item.product);
     } else {
       let sortOption = { created_at: -1 };
       if (sort === 'best_seller' || sort === 'bestseller') sortOption = { sold_count: -1, created_at: -1 };
@@ -841,6 +905,12 @@ async function adminUpdateProduct(req, res, next) {
       status,
     } = req.body || {};
 
+    // Lưu giá hiệu lực cũ trước khi cập nhật để kiểm tra xem giá có thay đổi không
+    const oldEffectivePrice =
+      product.sale_price !== null && product.sale_price !== undefined
+        ? product.sale_price
+        : product.base_price;
+
     if (category_id !== undefined) {
       if (!mongoose.isValidObjectId(category_id)) {
         return res.status(400).json({ success: false, message: 'Danh mục không hợp lệ' });
@@ -895,6 +965,19 @@ async function adminUpdateProduct(req, res, next) {
     if (['active', 'hidden', 'out'].includes(status)) product.status = status;
 
     await product.save();
+
+    // Nếu giá sản phẩm thay đổi -> tự động đồng bộ giá mới sang các biến thể SKU
+    const newEffectivePrice =
+      product.sale_price !== null && product.sale_price !== undefined
+        ? product.sale_price
+        : product.base_price;
+
+    if (newEffectivePrice !== oldEffectivePrice) {
+      await ProductVariant.updateMany(
+        { product_id: product._id },
+        { $set: { price: newEffectivePrice } }
+      );
+    }
 
     return res.json({
       success: true,
@@ -1040,17 +1123,39 @@ async function adminAddVariant(req, res, next) {
       });
     }
 
+    let resolvedVariantImage = typeof variant_image === 'string' ? variant_image.trim() : '';
+    if (!resolvedVariantImage) {
+      const siblingWithImg = await ProductVariant.findOne({
+        product_id: id,
+        color: color.trim(),
+        variant_image: { $nin: ['', null] },
+      })
+        .select('variant_image')
+        .lean();
+      if (siblingWithImg && siblingWithImg.variant_image) {
+        resolvedVariantImage = siblingWithImg.variant_image;
+      }
+    }
+
     const variant = await ProductVariant.create({
       product_id: id,
       sku: cleanSku,
       size: size.trim(),
       color: color.trim(),
       color_hex: typeof color_hex === 'string' && color_hex.trim() ? color_hex.trim() : '#121316',
-      variant_image: typeof variant_image === 'string' ? variant_image.trim() : '',
+      variant_image: resolvedVariantImage,
       price: variantPrice,
       stock: Math.max(0, parseInt(stock, 10) || 0),
       status: ['active', 'inactive'].includes(status) ? status : 'active',
     });
+
+    // Đồng bộ ảnh cho các biến thể khác cùng màu của sản phẩm (nếu có gắn ảnh riêng)
+    if (variant.variant_image) {
+      await ProductVariant.updateMany(
+        { product_id: id, color: variant.color, _id: { $ne: variant._id } },
+        { $set: { variant_image: variant.variant_image } }
+      );
+    }
 
     await syncSingleProductStockStatus(id);
 
@@ -1134,6 +1239,15 @@ async function adminUpdateVariant(req, res, next) {
     if (['active', 'inactive'].includes(status)) variant.status = status;
 
     await variant.save();
+
+    // Nếu Admin cập nhật ảnh biến thể -> đồng bộ luôn ảnh đó cho các size còn lại cùng màu
+    if (typeof variant_image === 'string') {
+      await ProductVariant.updateMany(
+        { product_id: id, color: variant.color, _id: { $ne: variant._id } },
+        { $set: { variant_image: variant.variant_image } }
+      );
+    }
+
     await syncSingleProductStockStatus(id);
 
     return res.json({

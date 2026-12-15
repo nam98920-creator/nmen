@@ -58,6 +58,17 @@ async function getWishlist(req, res, next) {
     const result = validItems.map((i) => {
       const pVariants = variantMap[String(i.product_id._id)] || [];
       const total_stock = pVariants.reduce((s, v) => s + (v.stock || 0), 0);
+      const activePrices = pVariants
+        .map((v) => v.price)
+        .filter((price) => typeof price === 'number' && Number.isFinite(price));
+      const fallbackPrice =
+        i.product_id.sale_price !== null && i.product_id.sale_price !== undefined
+          ? i.product_id.sale_price
+          : i.product_id.base_price;
+      const min_variant_price = activePrices.length > 0 ? Math.min(...activePrices) : null;
+      const max_variant_price = activePrices.length > 0 ? Math.max(...activePrices) : null;
+      const effective_price = min_variant_price !== null ? min_variant_price : fallbackPrice;
+
       return {
         _id: i._id,
         created_at: i.created_at,
@@ -65,6 +76,9 @@ async function getWishlist(req, res, next) {
           ...i.product_id,
           variants: pVariants,
           total_stock,
+          effective_price,
+          min_variant_price,
+          max_variant_price,
         },
       };
     });

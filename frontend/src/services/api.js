@@ -30,20 +30,31 @@ function getCookie(name) {
   return '';
 }
 
+// Giữ chung 1 promise xin CSRF token đang chạy để tránh race-condition (VD: React 18 StrictMode)
+let csrfTokenPromise = null;
+
 /**
  * Đảm bảo trình duyệt đã có CSRF token trước khi gửi request thay đổi dữ liệu.
  * Nếu cookie `nmen_csrf` chưa tồn tại, gọi GET `/api/auth/csrf` để Backend cấp phát mới.
  */
 export async function ensureCsrfToken() {
-  let token = getCookie('nmen_csrf');
-  if (token) return token;
+  const existing = getCookie('nmen_csrf');
+  if (existing) return existing;
 
-  const res = await fetch('/api/auth/csrf', {
-    method: 'GET',
-    credentials: 'include',
-  });
-  const json = await res.json();
-  return (json && json.data && json.data.csrfToken) || getCookie('nmen_csrf');
+  if (!csrfTokenPromise) {
+    csrfTokenPromise = fetch('/api/auth/csrf', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    })
+      .then((res) => res.json())
+      .then((json) => (json && json.data && json.data.csrfToken) || getCookie('nmen_csrf'))
+      .finally(() => {
+        csrfTokenPromise = null;
+      });
+  }
+
+  return csrfTokenPromise;
 }
 
 /**

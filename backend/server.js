@@ -60,12 +60,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// TẦNG 2: Chính sách Cache-Control 'no-store' cho các nhóm endpoint nhạy cảm
-// Không cho trình duyệt lưu cache đối với các endpoint nhạy cảm
-app.use(['/api/auth', '/api/profile', '/api/orders', '/api/admin'], (req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store');
-  next();
-});
+// TẦNG 2: Chính sách Cache-Control 'no-store' cho các nhóm endpoint nhạy cảm và dữ liệu giá/tồn kho động
+// Không cho trình duyệt/proxy lưu cache đối với dữ liệu tài khoản, đơn hàng, quản trị và giá sản phẩm
+app.use(
+  ['/api/auth', '/api/profile', '/api/orders', '/api/admin', '/api/products', '/api/wishlist'],
+  (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  }
+);
 
 // TẦNG 3: Cấu hình CORS Whitelist — chỉ cho phép các origin Front-end hợp lệ kèm HttpOnly Cookie & CSRF header
 // Cấu hình CORS chỉ cho phép origin của Front-end Next.js

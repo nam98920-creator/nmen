@@ -60,9 +60,13 @@ export default function ProductDetailPage() {
             detail.variants.find((v) => v.stock > 0) || detail.variants[0];
           setSelectedColor(firstAvailable.color);
           setSelectedSize(firstAvailable.size);
-          if (firstAvailable.variant_image) {
-            setActiveImage(firstAvailable.variant_image);
-          }
+          const colorImg =
+            firstAvailable.variant_image ||
+            (detail.variants.find((v) => v.color === firstAvailable.color && v.variant_image) || {})
+              .variant_image ||
+            detail.product.thumbnail ||
+            FALLBACK_IMG;
+          setActiveImage(colorImg);
         }
       } catch (err) {
         setData(null);
@@ -126,11 +130,20 @@ export default function ProductDetailPage() {
   );
 
   // BƯỚC 3 — Tính giá hiển thị (`displayPrice`) theo thứ tự ưu tiên fallback:
-  // 1) Nếu đã chọn được `currentVariant` có giá riêng -> dùng `currentVariant.price`
+  // 1) Nếu đã chọn được `currentVariant` có giá riêng -> dùng `currentVariant.price` (kể cả khi giá = 0)
   // 2) Nếu chưa có biến thể -> fallback về `product.sale_price` (nếu có khuyến mãi), cuối cùng là `product.base_price`
+  const fallbackProductPrice =
+    product.sale_price !== null && product.sale_price !== undefined
+      ? product.sale_price
+      : product.base_price;
   const displayPrice =
-    (currentVariant && currentVariant.price) ||
-    (product.sale_price !== null ? product.sale_price : product.base_price);
+    currentVariant && currentVariant.price !== null && currentVariant.price !== undefined
+      ? currentVariant.price
+      : fallbackProductPrice;
+  const showBasePriceStrike =
+    typeof product.base_price === 'number' &&
+    typeof displayPrice === 'number' &&
+    displayPrice < product.base_price;
 
   // BƯỚC 4 — Gom toàn bộ ảnh cho thanh thumbnail bên dưới khung ảnh chính:
   // Kết hợp ảnh đại diện (thumbnail) + mảng ảnh phụ (gallery) + ảnh riêng từng biến thể màu (variant_image),
@@ -157,8 +170,13 @@ export default function ProductDetailPage() {
     const chosen = sameSize || matching.find((v) => v.stock > 0) || matching[0];
     if (chosen) {
       setSelectedSize(chosen.size);
-      if (chosen.variant_image) setActiveImage(chosen.variant_image);
     }
+    const colorImg =
+      (chosen && chosen.variant_image) ||
+      (matching.find((v) => v.variant_image) || {}).variant_image ||
+      product.thumbnail ||
+      FALLBACK_IMG;
+    setActiveImage(colorImg);
     setQuantity(1);
   }
 
@@ -175,12 +193,17 @@ export default function ProductDetailPage() {
       showToast('Biến thể này hiện đã hết hàng', 'error');
       return;
     }
+    const variantThumb =
+      currentVariant.variant_image ||
+      (variants.find((v) => v.color === currentVariant.color && v.variant_image) || {})
+        .variant_image ||
+      product.thumbnail;
     addToCart({
       variant_id: currentVariant._id,
       product_id: product._id,
       name: product.name,
       slug: product.slug,
-      thumbnail: currentVariant.variant_image || product.thumbnail,
+      thumbnail: variantThumb,
       sku: currentVariant.sku,
       size: currentVariant.size,
       color: currentVariant.color,
@@ -307,7 +330,7 @@ export default function ProductDetailPage() {
           {/* Giá */}
           <div className="flex items-baseline gap-3">
             <span className="text-3xl font-bold text-primary">{formatPrice(displayPrice)}</span>
-            {product.sale_price !== null && product.sale_price < product.base_price && (
+            {showBasePriceStrike && (
               <span className="text-body-lg text-outline line-through">
                 {formatPrice(product.base_price)}
               </span>

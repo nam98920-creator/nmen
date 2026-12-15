@@ -247,11 +247,11 @@ async function runSeed() {
         description: 'Thiết kế cổ button-down chỉn chu, thấm hút mồ hôi vượt trội, phù hợp công sở và smart casual.',
         sold_count: 142,
         variants: [
-          { sku: 'SM-OXF-WHT-M', size: 'M', color: 'Trắng', color_hex: '#FFFFFF', price: 420000, stock: 12 },
-          { sku: 'SM-OXF-WHT-L', size: 'L', color: 'Trắng', color_hex: '#FFFFFF', price: 420000, stock: 18 },
-          { sku: 'SM-OXF-WHT-XL', size: 'XL', color: 'Trắng', color_hex: '#FFFFFF', price: 420000, stock: 10 },
-          { sku: 'SM-OXF-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', price: 420000, stock: 3 },
-          { sku: 'SM-OXF-BLK-M', size: 'M', color: 'Đen', color_hex: '#121316', price: 420000, stock: 0 },
+          { sku: 'SM-OXF-WHT-M', size: 'M', color: 'Trắng', color_hex: '#FFFFFF', variant_image: IMAGES.shirtPoplin, price: 420000, stock: 12 },
+          { sku: 'SM-OXF-WHT-L', size: 'L', color: 'Trắng', color_hex: '#FFFFFF', variant_image: IMAGES.shirtPoplin, price: 420000, stock: 18 },
+          { sku: 'SM-OXF-WHT-XL', size: 'XL', color: 'Trắng', color_hex: '#FFFFFF', variant_image: IMAGES.shirtPoplin, price: 420000, stock: 10 },
+          { sku: 'SM-OXF-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', variant_image: IMAGES.shirtOxford, price: 420000, stock: 3 },
+          { sku: 'SM-OXF-BLK-M', size: 'M', color: 'Đen', color_hex: '#121316', variant_image: IMAGES.shirtStripe, price: 420000, stock: 0 },
         ],
       },
       {
@@ -284,9 +284,9 @@ async function runSeed() {
         description: 'Họa tiết kẻ sọc cổ điển thanh lịch, dễ phối cùng quần âu xếp ly hoặc blazer.',
         sold_count: 36,
         variants: [
-          { sku: 'SM-BGL-NVY-M', size: 'M', color: 'Xanh Navy', color_hex: '#1E293B', price: 590000, stock: 11 },
-          { sku: 'SM-BGL-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', price: 590000, stock: 7 },
-          { sku: 'SM-BGL-WHT-M', size: 'M', color: 'Trắng', color_hex: '#FFFFFF', price: 590000, stock: 10 },
+          { sku: 'SM-BGL-NVY-M', size: 'M', color: 'Xanh Navy', color_hex: '#1E293B', variant_image: IMAGES.shirtStripe, price: 590000, stock: 11 },
+          { sku: 'SM-BGL-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', variant_image: IMAGES.shirtStripe, price: 590000, stock: 7 },
+          { sku: 'SM-BGL-WHT-M', size: 'M', color: 'Trắng', color_hex: '#FFFFFF', variant_image: IMAGES.shirtPoplin, price: 590000, stock: 10 },
         ],
       },
       {
@@ -318,9 +318,9 @@ async function runSeed() {
         description: 'Cấu trúc dệt kim cổ điển mang phong vị quý ông Ý thập niên 60.',
         sold_count: 44,
         variants: [
-          { sku: 'PL-KNT-BEI-M', size: 'M', color: 'Be', color_hex: '#D6C7B2', price: 590000, stock: 9 },
-          { sku: 'PL-KNT-BEI-L', size: 'L', color: 'Be', color_hex: '#D6C7B2', price: 590000, stock: 12 },
-          { sku: 'PL-KNT-BLK-M', size: 'M', color: 'Đen', color_hex: '#121316', price: 590000, stock: 8 },
+          { sku: 'PL-KNT-BEI-M', size: 'M', color: 'Be', color_hex: '#D6C7B2', variant_image: IMAGES.poloBrown, price: 590000, stock: 9 },
+          { sku: 'PL-KNT-BEI-L', size: 'L', color: 'Be', color_hex: '#D6C7B2', variant_image: IMAGES.poloBrown, price: 590000, stock: 12 },
+          { sku: 'PL-KNT-BLK-M', size: 'M', color: 'Đen', color_hex: '#121316', variant_image: IMAGES.poloBlack, price: 590000, stock: 8 },
         ],
       },
       {
@@ -352,10 +352,10 @@ async function runSeed() {
         description: 'Cạp tăng đơ ẩn thông minh, xếp ly đôi chuẩn mực giúp tôn chiều cao và thoải mái di chuyển.',
         sold_count: 76,
         variants: [
-          { sku: 'QA-SLM-BLK-29', size: '29', color: 'Đen', color_hex: '#121316', price: 480000, stock: 9 },
-          { sku: 'QA-SLM-BLK-30', size: '30', color: 'Đen', color_hex: '#121316', price: 480000, stock: 14 },
-          { sku: 'QA-SLM-BLK-31', size: '31', color: 'Đen', color_hex: '#121316', price: 480000, stock: 12 },
-          { sku: 'QA-SLM-GRY-32', size: '32', color: 'Xám', color_hex: '#4B5563', price: 480000, stock: 11 },
+          { sku: 'QA-SLM-BLK-29', size: '29', color: 'Đen', color_hex: '#121316', variant_image: IMAGES.trousersDark, price: 480000, stock: 9 },
+          { sku: 'QA-SLM-BLK-30', size: '30', color: 'Đen', color_hex: '#121316', variant_image: IMAGES.trousersDark, price: 480000, stock: 14 },
+          { sku: 'QA-SLM-BLK-31', size: '31', color: 'Đen', color_hex: '#121316', variant_image: IMAGES.trousersDark, price: 480000, stock: 12 },
+          { sku: 'QA-SLM-GRY-32', size: '32', color: 'Xám', color_hex: '#4B5563', variant_image: IMAGES.trousersGrey, price: 480000, stock: 11 },
         ],
       },
       {
@@ -422,9 +422,9 @@ async function runSeed() {
         description: 'Áo khoác nam phong cách tinh giản sang trọng, chống gió nhẹ cho tiết trời thu đông.',
         sold_count: 48,
         variants: [
-          { sku: 'AK-BMB-NVY-M', size: 'M', color: 'Xanh Navy', color_hex: '#1E293B', price: 1290000, stock: 9 },
-          { sku: 'AK-BMB-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', price: 1290000, stock: 5 },
-          { sku: 'AK-BMB-GRY-L', size: 'L', color: 'Xám', color_hex: '#4B5563', price: 1290000, stock: 8 },
+          { sku: 'AK-BMB-NVY-M', size: 'M', color: 'Xanh Navy', color_hex: '#1E293B', variant_image: IMAGES.bomberNavy, price: 1290000, stock: 9 },
+          { sku: 'AK-BMB-NVY-L', size: 'L', color: 'Xanh Navy', color_hex: '#1E293B', variant_image: IMAGES.bomberNavy, price: 1290000, stock: 5 },
+          { sku: 'AK-BMB-GRY-L', size: 'L', color: 'Xám', color_hex: '#4B5563', variant_image: IMAGES.blazerPlaid, price: 1290000, stock: 8 },
         ],
       },
       {
@@ -464,7 +464,7 @@ async function runSeed() {
           size: v.size,
           color: v.color,
           color_hex: v.color_hex,
-          variant_image: prod.thumbnail,
+          variant_image: v.variant_image || prod.thumbnail,
           price: v.price,
           stock: v.stock,
           status: 'active',

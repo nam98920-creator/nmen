@@ -166,7 +166,7 @@ export default function AdminProductsPage() {
       name: p.name || '',
       // category_id từ API có thể đã populate thành object {_id, name} hoặc chỉ là chuỗi ID
       category_id: (p.category_id && p.category_id._id) || p.category_id || '',
-      base_price: String(p.base_price || ''),
+      base_price: p.base_price !== null && p.base_price !== undefined ? String(p.base_price) : '',
       sale_price: p.sale_price !== null && p.sale_price !== undefined ? String(p.sale_price) : '',
       material: p.material || '',
       thumbnail: p.thumbnail || '',
@@ -737,6 +737,7 @@ export default function AdminProductsPage() {
               <table className="w-full text-left text-body-sm">
                 <thead className="bg-surface-container-low border-b border-surface-variant text-outline">
                   <tr>
+                    <th className="p-2.5">Ảnh</th>
                     <th className="p-2.5">SKU</th>
                     <th className="p-2.5">Màu / Size</th>
                     <th className="p-2.5 text-right">Giá</th>
@@ -747,9 +748,24 @@ export default function AdminProductsPage() {
                 <tbody className="divide-y divide-surface-variant">
                   {(skuProduct.variants || []).map((v) => (
                     <tr key={v._id}>
+                      <td className="p-2.5">
+                        <img
+                          src={v.variant_image || skuProduct.thumbnail || FALLBACK_IMG}
+                          alt={v.color}
+                          className="w-9 h-10 rounded object-cover border border-surface-variant"
+                        />
+                      </td>
                       <td className="p-2.5 font-mono text-xs">{v.sku}</td>
                       <td className="p-2.5">
-                        {v.color} / {v.size}
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="w-3 h-3 rounded-full border border-outline-variant shrink-0"
+                            style={{ backgroundColor: v.color_hex || '#121316' }}
+                          />
+                          <span>
+                            {v.color} / {v.size}
+                          </span>
+                        </span>
                       </td>
                       <td className="p-2.5 text-right">{formatPrice(v.price)}</td>
                       <td className="p-2.5 text-right font-semibold">{v.stock}</td>
@@ -810,6 +826,21 @@ export default function AdminProductsPage() {
                   placeholder="Màu sắc (VD: Trắng)"
                   value={variantForm.color}
                   onChange={(e) => setVariantForm({ ...variantForm, color: e.target.value })}
+                  onBlur={() => {
+                    if (editingVariantId) return;
+                    const colorKey = variantForm.color.trim().toLowerCase();
+                    if (!colorKey) return;
+                    const sameColor = (skuProduct.variants || []).find(
+                      (v) => v.color && v.color.trim().toLowerCase() === colorKey
+                    );
+                    if (sameColor) {
+                      setVariantForm((prev) => ({
+                        ...prev,
+                        color_hex: sameColor.color_hex || prev.color_hex,
+                        variant_image: prev.variant_image || sameColor.variant_image || '',
+                      }));
+                    }
+                  }}
                   className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
                 />
                 <input
@@ -846,13 +877,52 @@ export default function AdminProductsPage() {
                   className="h-9 w-full rounded border border-surface-variant bg-surface p-1"
                 />
               </div>
+              <div className="flex items-center gap-2">
+                <img
+                  src={variantForm.variant_image || skuProduct.thumbnail || FALLBACK_IMG}
+                  alt="Xem trước ảnh màu"
+                  className="w-10 h-11 rounded object-cover border border-surface-variant shrink-0"
+                />
+                <input
+                  type="text"
+                  placeholder="Link ảnh theo màu (để trống = dùng ảnh chính của sản phẩm)"
+                  value={variantForm.variant_image}
+                  onChange={(e) => setVariantForm({ ...variantForm, variant_image: e.target.value })}
+                  className="flex-1 px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
+                />
+                <label className="px-3 py-2 rounded border border-primary text-primary text-xs font-medium cursor-pointer hover:bg-primary hover:text-on-primary whitespace-nowrap">
+                  {uploadingImg ? 'Đang tải...' : 'Chọn ảnh'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files && e.target.files[0];
+                      e.target.value = '';
+                      handleUploadImage(file, (url) =>
+                        setVariantForm((prev) => ({ ...prev, variant_image: url }))
+                      );
+                    }}
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-outline">
+                Mẹo: Ảnh gắn cho 1 màu sẽ tự động áp dụng cho tất cả size cùng màu của sản phẩm này.
+              </p>
               <div className="flex justify-end gap-2">
                 {editingVariantId && (
                   <button
                     type="button"
                     onClick={() => {
                       setEditingVariantId(null);
-                      setVariantForm(EMPTY_VARIANT);
+                      setVariantForm({
+                        ...EMPTY_VARIANT,
+                        price: String(
+                          skuProduct.sale_price !== null
+                            ? skuProduct.sale_price
+                            : skuProduct.base_price
+                        ),
+                      });
                     }}
                     className="px-3 py-1.5 rounded border border-surface-variant text-xs"
                   >

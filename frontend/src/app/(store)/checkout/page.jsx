@@ -14,7 +14,7 @@
  *   - Áp dụng / gỡ mã giảm giá Voucher và gửi đơn hàng, xóa giỏ hàng rồi điều hướng sang /order-success?id=...
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,8 +31,9 @@ import {
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { items, subTotal, clearCart } = useCart();
+  const { items, hydrated, subTotal, clearCart, refreshCart } = useCart();
   const { showToast } = useToast();
+  const syncedRef = useRef(false);
 
   // State thông tin người nhận hàng & phương thức thanh toán
   const [receiverName, setReceiverName] = useState('');
@@ -63,6 +64,21 @@ export default function CheckoutPage() {
       setShippingAddress((prev) => prev || user.address || '');
     }
   }, [user, authLoading, router]);
+
+  // Tự động đồng bộ giá & tồn kho mới nhất từ MongoDB một lần khi mở/tải lại trang /checkout
+  useEffect(() => {
+    if (!hydrated || authLoading || !user || syncedRef.current) return;
+    syncedRef.current = true;
+    refreshCart()
+      .then((result) => {
+        if (result.warnings.length > 0) {
+          showToast(result.warnings[0], 'info');
+        } else if (result.priceChanged) {
+          showToast('Giá sản phẩm trong đơn hàng đã được cập nhật mới nhất', 'info');
+        }
+      })
+      .catch(() => {});
+  }, [hydrated, authLoading, user, refreshCart, showToast]);
 
   // Tính tạm phí vận chuyển, số tiền giảm và tổng thanh toán để HIỂN THỊ CHO KHÁCH XEM TRƯỚC trên giao diện:
   // - Nếu `subTotal >= FREE_SHIPPING_THRESHOLD` (500.000đ) hoặc giỏ rỗng -> miễn phí ship (0đ), ngược lại tính `DEFAULT_SHIPPING_FEE` (30.000đ).
@@ -146,7 +162,7 @@ export default function CheckoutPage() {
     }
   }
 
-  if (authLoading || !user) {
+  if (authLoading || !user || !hydrated) {
     return <div className="py-16 text-center text-outline">Đang kiểm tra tài khoản...</div>;
   }
 

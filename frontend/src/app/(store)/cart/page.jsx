@@ -13,14 +13,13 @@
  *   - Đồng bộ lại giỏ hàng từ Back-end khi bấm "Tiến Hành Đặt Hàng" và chuyển hướng tới /checkout (hoặc /login?redirect=/checkout nếu chưa đăng nhập)
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import {
-  fetchApi,
   formatPrice,
   FALLBACK_IMG,
   FREE_SHIPPING_THRESHOLD,
@@ -30,10 +29,26 @@ import {
 export default function CartPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, subTotal, updateQuantity, removeItem, syncItems } = useCart();
+  const { items, hydrated, subTotal, updateQuantity, removeItem, refreshCart } = useCart();
   const { showToast } = useToast();
   // Trạng thái đang gọi API kiểm tra tồn kho và đơn giá
   const [validating, setValidating] = useState(false);
+  const syncedRef = useRef(false);
+
+  // Tự động đồng bộ giá & tồn kho mới nhất từ MongoDB một lần khi mở trang /cart
+  useEffect(() => {
+    if (!hydrated || syncedRef.current) return;
+    syncedRef.current = true;
+    refreshCart()
+      .then((result) => {
+        if (result.warnings.length > 0) {
+          showToast(result.warnings[0], 'info');
+        } else if (result.priceChanged) {
+          showToast('Giá sản phẩm trong giỏ hàng đã được cập nhật mới nhất', 'info');
+        }
+      })
+      .catch(() => {});
+  }, [hydrated, refreshCart, showToast]);
 
   // Tính phí vận chuyển dự kiến và tổng tiền tạm tính
   const shippingFee =
@@ -54,43 +69,16 @@ export default function CartPage() {
 
     setValidating(true);
     try {
-      const res = await fetchApi('/api/cart/validate', {
-        method: 'POST',
-        body: {
-          items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
-        },
-      });
+      const result = await refreshCart();
 
-      const checked = (res.data && res.data.items) || [];
-      const warnings = checked.filter((i) => i.warning);
-
-      // Đồng bộ giá và tồn kho mới nhất từ Backend
-      const validList = checked
-        .filter((i) => i.available && i.adjusted_quantity > 0)
-        .map((i) => {
-          const old = items.find((o) => o.variant_id === i.variant_id) || {};
-          return {
-            ...old,
-            variant_id: i.variant_id,
-            product_id: i.product_id || old.product_id,
-            name: i.product_name || old.name,
-            slug: i.slug || old.slug,
-            thumbnail: i.thumbnail || old.thumbnail,
-            sku: i.sku || old.sku,
-            size: i.size || old.size,
-            color: i.color || old.color,
-            price: i.unit_price !== undefined ? i.unit_price : old.price,
-            stock: i.stock !== undefined ? i.stock : old.stock,
-            quantity: i.adjusted_quantity,
-          };
-        });
-
-      syncItems(validList);
-
-      if (warnings.length > 0) {
-        showToast(warnings[0].warning, 'info');
-        if (validList.length === 0) return;
+      if (result.warnings.length > 0) {
+        showToast(result.warnings[0], 'info');
+        if (result.items.length === 0) return;
+      } else if (result.priceChanged) {
+        showToast('Giá một số sản phẩm trong giỏ hàng đã được cập nhật mới nhất', 'info');
       }
+
+      if (result.items.length === 0) return;
 
       // Chưa đăng nhập -> yêu cầu đăng nhập và giữ redirect=/checkout
       if (!user) {
