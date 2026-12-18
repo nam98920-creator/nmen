@@ -32,15 +32,36 @@ import Modal from '@/components/Modal';
 // Bảng khóa luồng chuyển trạng thái đơn hàng hợp lệ (chỉ cho đi tiến một chiều, không cho quay ngược):
 // - pending (Chờ xác nhận)   -> chỉ được chuyển sang confirmed (Đã xác nhận) hoặc cancelled (Đã hủy)
 // - confirmed (Đã xác nhận)  -> chỉ được chuyển sang shipping (Đang giao) hoặc cancelled (Đã hủy)
-// - shipping (Đang giao)     -> chỉ được chuyển sang completed (Hoàn thành) hoặc cancelled (Đã hủy)
-// - completed / cancelled    -> mảng rỗng [] vì đây là trạng thái KẾT THÚC, tuyệt đối không cho chuyển ngược lại!
+// - shipping (Đang giao)     -> chỉ được chuyển sang completed (Hoàn thành) hoặc returned (Giao thất bại / Hoàn hàng)
+// - completed (Hoàn thành)   -> chỉ được chuyển sang returned (Khách trả hàng / Hoàn tiền)
+// - cancelled / returned     -> mảng rỗng [] vì đây là trạng thái KẾT THÚC, tuyệt đối không cho chuyển ngược lại!
 const NEXT_STATUSES = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
-  shipping: ['completed', 'cancelled'],
-  completed: [],
+  shipping: ['completed', 'returned'],
+  completed: ['returned'],
   cancelled: [],
+  returned: [],
 };
+
+// Nhãn nút chuyển trạng thái theo ngữ cảnh (trạng thái hiện tại -> trạng thái tiếp theo)
+const ACTION_LABELS = {
+  'pending>confirmed': '✓ Xác nhận đơn',
+  'pending>cancelled': '✕ Hủy đơn',
+  'confirmed>shipping': '→ Bắt đầu giao hàng',
+  'confirmed>cancelled': '✕ Hủy đơn',
+  'shipping>completed': '✓ Giao thành công',
+  'shipping>returned': '✕ Giao thất bại (hoàn hàng về shop)',
+  'completed>returned': '↩ Khách trả hàng / Hoàn tiền',
+};
+
+// Màu nút theo tính chất hành động: thành công (xanh), thất bại / hủy / trả hàng (đỏ viền), còn lại (đen)
+function actionButtonClass(stKey) {
+  if (stKey === 'completed') return 'bg-emerald-600 text-white';
+  if (stKey === 'cancelled') return 'bg-error text-on-error';
+  if (stKey === 'returned') return 'bg-surface border border-error text-error';
+  return 'bg-primary text-on-primary';
+}
 
 // Giá trị khởi tạo mặc định cho form Tạo/Sửa Mã giảm giá Voucher (mặc định giảm 10%, tối đa 100k, đơn từ 300k)
 const EMPTY_VOUCHER = {
@@ -126,12 +147,25 @@ export default function AdminOrdersPage() {
   // - Nếu chuyển sang 'cancelled', Back-end tự động CỘNG HOÀN lại tồn kho SKU cho từng món trong đơn và gửi thông báo cho khách.
   // - Sau khi đổi xong, gọi loadData() cập nhật bảng ngoài và gọi openOrderDetail() để Modal đang mở cũng thấy trạng thái mới.
   async function handleChangeOrderStatus(orderId, nextStatus) {
+    let returnReason;
+    // Chỉ hỏi lý do khi khách trả hàng sau khi đã nhận (completed -> returned). Giao thất bại thì không cần lý do.
+    const isCustomerReturn =
+      nextStatus === 'returned' &&
+      selectedOrder &&
+      selectedOrder.order._id === orderId &&
+      selectedOrder.order.order_status === 'completed';
+    if (isCustomerReturn) {
+      const input = window.prompt('Nhập lý do khách trả hàng (có thể để trống):', '');
+      if (input === null) return; // Admin bấm Hủy -> không thực hiện
+      returnReason = input.trim() || undefined;
+    }
     try {
       await fetchApi(`/api/admin/orders/${orderId}/status`, {
         method: 'PATCH',
         body: {
           order_status: nextStatus,
           cancel_reason: nextStatus === 'cancelled' ? 'Quản trị viên hủy đơn' : undefined,
+          return_reason: returnReason,
         },
       });
       showToast('Cập nhật trạng thái đơn hàng thành công!');
@@ -304,6 +338,7 @@ export default function AdminOrdersPage() {
               <option value="shipping">Đang giao hàng</option>
               <option value="completed">Hoàn thành</option>
               <option value="cancelled">Đã hủy</option>
+              <option value="returned">Trả hàng / Hoàn tiền</option>
             </select>
           </div>
         )}
@@ -522,40 +557,86 @@ export default function AdminOrdersPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-primary mr-2">Chuyển trạng thái đơn:</span>
                 {(NEXT_STATUSES[selectedOrder.order.order_status] || []).length === 0 ? (
-                  <span className="text-outline">Đơn hàng đã kết thúc</span>
+                  <span className="text-outline">
+                    {selectedOrder.order.order_status === 'returned'
+                      ? 'Đơn đã trả hàng / hoàn tiền, không thể thay đổi trạng thái.'
+                      : selectedOrder.order.order_status === 'cancelled'
+                      ? 'Đơn đã hủy, không thể thay đổi trạng thái.'
+                      : 'Đơn hàng đã kết thúc'}
+                  </span>
                 ) : (
-                  (NEXT_STATUSES[selectedOrder.order.order_status] || []).map((stKey) => (
-                    <button
-                      key={stKey}
-                      type="button"
-                      onClick={() => handleChangeOrderStatus(selectedOrder.order._id, stKey)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium ${
-                        stKey === 'cancelled'
-                          ? 'bg-error text-on-error'
-                          : 'bg-primary text-on-primary'
-                      }`}
-                    >
-                      → {(ORDER_STATUS_INFO[stKey] || {}).label || stKey}
-                    </button>
-                  ))
+                  (NEXT_STATUSES[selectedOrder.order.order_status] || []).map((stKey) => {
+                    // Đơn chuyển khoản chưa xác nhận thanh toán thì không được giao hàng
+                    const isUnpaidBankQr =
+                      stKey === 'shipping' &&
+                      selectedOrder.payment &&
+                      selectedOrder.payment.payment_method === 'BANK_QR' &&
+                      selectedOrder.payment.status !== 'paid';
+                    const isCancelDisabled = Boolean(isUnpaidBankQr);
+
+                    return (
+                      <button
+                        key={stKey}
+                        type="button"
+                        disabled={isCancelDisabled}
+                        title={
+                          isCancelDisabled
+                            ? 'Cần xác nhận đã nhận tiền chuyển khoản trước khi giao hàng'
+                            : undefined
+                        }
+                        onClick={() => handleChangeOrderStatus(selectedOrder.order._id, stKey)}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed ${actionButtonClass(stKey)}`}
+                      >
+                        {ACTION_LABELS[`${selectedOrder.order.order_status}>${stKey}`] ||
+                          `→ ${(ORDER_STATUS_INFO[stKey] || {}).label || stKey}`}
+                      </button>
+                    );
+                  })
                 )}
               </div>
 
-              {/* Nút cập nhật thanh toán (dùng để Admin xác nhận đã nhận tiền VietQR / COD hoặc hoàn tiền) */}
+              {/* Cảnh báo: đơn chuyển khoản chưa thanh toán thì chưa được giao */}
+              {selectedOrder.order.order_status === 'confirmed' &&
+                selectedOrder.payment &&
+                selectedOrder.payment.payment_method === 'BANK_QR' &&
+                selectedOrder.payment.status !== 'paid' && (
+                  <p className="text-xs text-secondary">
+                    Cần xác nhận đã nhận tiền chuyển khoản (BANK_QR) trước khi giao hàng.
+                  </p>
+                )}
+
+              {/* Lý do trả hàng / giao thất bại */}
+              {selectedOrder.order.order_status === 'returned' && selectedOrder.order.return_reason && (
+                <p className="text-sm text-on-surface-variant">
+                  Lý do: <strong>{selectedOrder.order.return_reason}</strong>
+                </p>
+              )}
+
+              {/* Cập nhật thanh toán: COD tự động theo trạng thái đơn; BANK_QR chỉ xác nhận khi đơn còn chờ/đã xác nhận */}
               {selectedOrder.payment && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-primary mr-2">Cập nhật thanh toán:</span>
-                  {['unpaid', 'paid', 'refunded'].map((ps) => (
-                    <button
-                      key={ps}
-                      type="button"
-                      disabled={selectedOrder.payment.status === ps}
-                      onClick={() => handleChangePaymentStatus(selectedOrder.order._id, ps)}
-                      className="px-3 py-1 rounded border border-surface-variant text-xs disabled:opacity-40 hover:border-primary"
-                    >
-                      {(PAYMENT_STATUS_INFO[ps] || {}).label || ps}
-                    </button>
-                  ))}
+                  {selectedOrder.payment.payment_method !== 'BANK_QR' ? (
+                    <span className="text-outline text-xs">
+                      Thanh toán COD tự động cập nhật theo trạng thái đơn hàng.
+                    </span>
+                  ) : !['pending', 'confirmed'].includes(selectedOrder.order.order_status) ? (
+                    <span className="text-outline text-xs">
+                      Trạng thái thanh toán đã khóa theo trạng thái đơn hàng.
+                    </span>
+                  ) : (
+                    ['unpaid', 'paid'].map((ps) => (
+                      <button
+                        key={ps}
+                        type="button"
+                        disabled={selectedOrder.payment.status === ps}
+                        onClick={() => handleChangePaymentStatus(selectedOrder.order._id, ps)}
+                        className="px-3 py-1 rounded border border-surface-variant text-xs disabled:opacity-40 hover:border-primary"
+                      >
+                        {(PAYMENT_STATUS_INFO[ps] || {}).label || ps}
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
             </div>

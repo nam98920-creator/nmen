@@ -42,14 +42,17 @@ const orderSchema = new mongoose.Schema(
     // - 'confirmed': Đã xác nhận
     // - 'shipping': Đang giao hàng
     // - 'completed': Hoàn thành
-    // - 'cancelled': Đã hủy (hoàn tồn kho biến thể & lượt dùng voucher nếu có)
+    // - 'cancelled': Đã hủy trước khi giao (hoàn tồn kho biến thể & lượt dùng voucher nếu có)
+    // - 'returned': Trả hàng / Hoàn tiền sau khi đã xuất kho (giao thất bại hoặc khách trả hàng sau khi nhận)
     order_status: {
       type: String,
-      enum: ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'],
+      enum: ['pending', 'confirmed', 'shipping', 'completed', 'cancelled', 'returned'],
       default: 'pending',
     },
     // Lý do hủy đơn hàng (lưu lại khi khách hoặc Admin hủy đơn)
     cancel_reason: { type: String, default: '' },
+    // Lý do trả hàng / giao thất bại (lưu khi Admin chuyển đơn sang 'returned')
+    return_reason: { type: String, default: '' },
     // Thời điểm tạo đơn hàng
     created_at: { type: Date, default: Date.now },
   },

@@ -150,6 +150,7 @@ export const ORDER_STATUS_INFO = {
   shipping: { label: 'Đang giao hàng', className: 'bg-indigo-100 text-indigo-800' },
   completed: { label: 'Hoàn thành', className: 'bg-emerald-100 text-emerald-800' },
   cancelled: { label: 'Đã hủy', className: 'bg-error-container text-on-error-container' },
+  returned: { label: 'Trả hàng / Hoàn tiền', className: 'bg-purple-100 text-purple-800' },
 };
 
 /** Ánh xạ mã trạng thái thanh toán sang nhãn tiếng Việt và class CSS huy hiệu */

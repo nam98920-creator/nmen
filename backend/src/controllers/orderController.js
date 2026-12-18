@@ -43,9 +43,10 @@ const { evaluateVoucher } = require('./voucherController');
 const STATUS_TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['shipping', 'cancelled'],
-  shipping: ['completed', 'cancelled'],
-  completed: [],
+  shipping: ['completed', 'returned'],
+  completed: ['returned'],
   cancelled: [],
+  returned: [],
 };
 
 // Nhãn hiển thị tiếng Việt tương ứng với từng trạng thái đơn hàng
@@ -55,6 +56,7 @@ const STATUS_LABELS = {
   shipping: 'Đang giao hàng',
   completed: 'Hoàn thành',
   cancelled: 'Đã hủy',
+  returned: 'Trả hàng / Hoàn tiền',
 };
 
 /**
@@ -107,7 +109,7 @@ function buildVietQrInfo(order, payment) {
     !payment ||
     payment.payment_method !== 'BANK_QR' ||
     payment.status !== 'unpaid' ||
-    (order && order.order_status === 'cancelled')
+    (order && !['pending', 'confirmed'].includes(order.order_status))
   ) {
     return null;
   }
@@ -195,7 +197,7 @@ async function generateOrderCode() {
  *
  * @param {object} order - Document đơn hàng bị hủy.
  */
-async function restoreOrderStockAndVoucher(order) {
+async function restoreOrderStockAndVoucher(order, restoreVoucher = true) {
   const details = await OrderDetail.find({ order_id: order._id }).lean();
   const productIds = [];
 
@@ -206,7 +208,7 @@ async function restoreOrderStockAndVoucher(order) {
 
   await syncProductsStockStatus(productIds);
 
-  if (order.voucher_id) {
+  if (restoreVoucher && order.voucher_id) {
     await Voucher.findOneAndUpdate(
       { _id: order.voucher_id, used_count: { $gt: 0 } },
       { $inc: { used_count: -1 } }
@@ -514,7 +516,7 @@ async function getMyOrders(req, res, next) {
     const filter = { user_id: req.user._id };
     if (
       typeof req.query.status === 'string' &&
-      ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'].includes(req.query.status)
+      ['pending', 'confirmed', 'shipping', 'completed', 'cancelled', 'returned'].includes(req.query.status)
     ) {
       filter.order_status = req.query.status;
     }
@@ -715,7 +717,7 @@ async function adminGetOrders(req, res, next) {
     const filter = {};
     if (
       typeof req.query.status === 'string' &&
-      ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'].includes(req.query.status)
+      ['pending', 'confirmed', 'shipping', 'completed', 'cancelled', 'returned'].includes(req.query.status)
     ) {
       filter.order_status = req.query.status;
     }
@@ -789,6 +791,7 @@ async function adminGetOrders(req, res, next) {
       shipping: 0,
       completed: 0,
       cancelled: 0,
+      returned: 0,
     };
     for (const o of allOrdersForCount) {
       if (status_counts[o.order_status] !== undefined) {
@@ -883,7 +886,7 @@ async function adminUpdateOrderStatus(req, res, next) {
   try {
     // === 1. KIỂM TRA OBJECTID & BẢNG CHUYỂN TRẠNG THÁI HỢP LỆ ===
     const { id } = req.params;
-    const { order_status, cancel_reason } = req.body || {};
+    const { order_status, cancel_reason, return_reason } = req.body || {};
 
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ success: false, message: 'ID đơn hàng không hợp lệ' });
@@ -904,6 +907,24 @@ async function adminUpdateOrderStatus(req, res, next) {
       });
     }
 
+    // Lấy thanh toán sớm để kiểm tra ràng buộc trước khi lưu đơn
+    const payment = await Payment.findOne({ order_id: order._id });
+    const prevStatus = order.order_status;
+
+    // Đơn chuyển khoản (BANK_QR) phải được xác nhận đã nhận tiền trước khi giao hàng
+    if (
+      order_status === 'shipping' &&
+      payment &&
+      payment.payment_method === 'BANK_QR' &&
+      payment.status !== 'paid'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Đơn chuyển khoản (BANK_QR) chưa được xác nhận thanh toán, không thể chuyển sang Đang giao hàng. Hãy xác nhận đã nhận tiền trước.',
+      });
+    }
+
     order.order_status = order_status;
     if (order_status === 'cancelled') {
       order.cancel_reason =
@@ -911,22 +932,26 @@ async function adminUpdateOrderStatus(req, res, next) {
           ? cancel_reason.trim()
           : 'Quản trị viên hủy đơn hàng';
     }
+    if (order_status === 'returned') {
+      const reasonInput = typeof return_reason === 'string' ? return_reason : cancel_reason;
+      order.return_reason =
+        typeof reasonInput === 'string' && reasonInput.trim()
+          ? reasonInput.trim()
+          : prevStatus === 'shipping'
+          ? 'Giao hàng thất bại, hoàn hàng về shop'
+          : 'Khách hàng trả hàng';
+    }
     await order.save();
 
-    // === 2. XỬ LÝ NGHIỆP VỤ KÈM THEO KHI HỦY ĐƠN HOẶC HOÀN THÀNH ĐƠN ===
-    const payment = await Payment.findOne({ order_id: order._id });
-
+    // === 2. XỬ LÝ NGHIỆP VỤ KÈM THEO ===
     if (order_status === 'cancelled') {
       await restoreOrderStockAndVoucher(order);
       if (payment) {
-        if (payment.status === 'paid') {
-          payment.status = 'refunded';
-        } else {
-          payment.status = 'failed';
-        }
+        payment.status = payment.status === 'paid' ? 'refunded' : 'failed';
         await payment.save();
       }
     } else if (order_status === 'completed') {
+      // COD: giao thành công tức là đã thu tiền
       if (payment && payment.status !== 'paid') {
         payment.status = 'paid';
         payment.paid_at = new Date();
@@ -935,6 +960,25 @@ async function adminUpdateOrderStatus(req, res, next) {
       const details = await OrderDetail.find({ order_id: order._id }).lean();
       for (const d of details) {
         await Product.findByIdAndUpdate(d.product_id, { $inc: { sold_count: d.quantity } });
+      }
+    } else if (order_status === 'returned') {
+      const fromCompleted = prevStatus === 'completed';
+      // Giao thất bại (từ shipping): hoàn kho + voucher. Khách trả hàng (từ completed): hoàn kho, voucher đã dùng không hoàn
+      await restoreOrderStockAndVoucher(order, !fromCompleted);
+      if (fromCompleted) {
+        // Trừ lại số lượng đã bán (không để âm)
+        const details = await OrderDetail.find({ order_id: order._id }).lean();
+        for (const d of details) {
+          const p = await Product.findById(d.product_id).select('sold_count');
+          if (p) {
+            p.sold_count = Math.max(0, (p.sold_count || 0) - d.quantity);
+            await p.save();
+          }
+        }
+      }
+      if (payment) {
+        payment.status = payment.status === 'paid' ? 'refunded' : 'failed';
+        await payment.save();
       }
     }
 
@@ -982,6 +1026,30 @@ async function adminUpdatePaymentStatus(req, res, next) {
     const payment = await Payment.findOne({ order_id: id });
     if (!payment) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch thanh toán' });
+    }
+    const orderDoc = await Order.findById(id).select('order_status');
+    if (!orderDoc) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng' });
+    }
+
+    // Ràng buộc: thanh toán phụ thuộc phương thức & trạng thái đơn
+    if (payment.payment_method !== 'BANK_QR') {
+      return res.status(400).json({
+        success: false,
+        message: 'Đơn COD tự động cập nhật thanh toán theo trạng thái đơn hàng, không cập nhật thủ công',
+      });
+    }
+    if (!['pending', 'confirmed'].includes(orderDoc.order_status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Trạng thái thanh toán đã khóa theo trạng thái đơn hàng, không thể cập nhật',
+      });
+    }
+    if (!['unpaid', 'paid'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Chỉ được chuyển giữa "Chưa thanh toán" và "Đã thanh toán"',
+      });
     }
 
     payment.status = status;

@@ -84,6 +84,7 @@ async function getAdminStatistics(req, res, next) {
       shipping: 0,
       completed: 0,
       cancelled: 0,
+      returned: 0,
     };
 
     // Xác định mốc tháng hiện tại và tháng trước (xử lý lùi năm nếu đang ở tháng 1)

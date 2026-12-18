@@ -95,7 +95,7 @@ function OrderSuccessContent() {
     payment &&
     payment.payment_method === 'BANK_QR' &&
     payment.status === 'unpaid' &&
-    order.order_status !== 'cancelled';
+    ['pending', 'confirmed'].includes(order.order_status);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">

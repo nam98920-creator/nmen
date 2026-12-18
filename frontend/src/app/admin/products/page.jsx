@@ -801,62 +801,85 @@ export default function AdminProductsPage() {
                 {editingVariantId ? 'Cập nhật biến thể SKU' : 'Thêm biến thể SKU mới'}
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  placeholder="Mã SKU (VD: SM-WHT-L)"
-                  value={variantForm.sku}
-                  onChange={(e) => setVariantForm({ ...variantForm, sku: e.target.value })}
-                  className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="Màu sắc (VD: Trắng)"
-                  value={variantForm.color}
-                  onChange={(e) => setVariantForm({ ...variantForm, color: e.target.value })}
-                  onBlur={() => {
-                    if (editingVariantId) return;
-                    const colorKey = variantForm.color.trim().toLowerCase();
-                    if (!colorKey) return;
-                    const sameColor = (skuProduct.variants || []).find(
-                      (v) => v.color && v.color.trim().toLowerCase() === colorKey
-                    );
-                    if (sameColor) {
-                      setVariantForm((prev) => ({
-                        ...prev,
-                        color_hex: sameColor.color_hex || prev.color_hex,
-                        variant_image: prev.variant_image || sameColor.variant_image || '',
-                      }));
-                    }
-                  }}
-                  className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="Size (S, M, L, XL)"
-                  value={variantForm.size}
-                  onChange={(e) => setVariantForm({ ...variantForm, size: e.target.value })}
-                  className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
-                />
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  placeholder="Tồn kho"
-                  value={variantForm.stock}
-                  onChange={(e) => setVariantForm({ ...variantForm, stock: e.target.value })}
-                  className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
-                />
-                <input
-                  type="color"
-                  title="Mã màu hiển thị"
-                  value={variantForm.color_hex}
-                  onChange={(e) => setVariantForm({ ...variantForm, color_hex: e.target.value })}
-                  className="h-9 w-full rounded border border-surface-variant bg-surface p-1"
-                />
+                <label className="flex flex-col gap-1 self-start">
+                  <span className="text-xs font-medium text-primary">Mã SKU</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Mã SKU (VD: SM-WHT-L)"
+                    value={variantForm.sku}
+                    onChange={(e) => setVariantForm({ ...variantForm, sku: e.target.value })}
+                    className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
+                  />
+                  <span className="text-[11px] leading-tight text-outline">Mã quản lý kho, duy nhất (VD: SM-WHT-L)</span>
+                </label>
+                <label className="flex flex-col gap-1 self-start">
+                  <span className="text-xs font-medium text-primary">Màu sắc</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Màu sắc (VD: Trắng)"
+                    value={variantForm.color}
+                    onChange={(e) => setVariantForm({ ...variantForm, color: e.target.value })}
+                    onBlur={() => {
+                      if (editingVariantId) return;
+                      const colorKey = variantForm.color.trim().toLowerCase();
+                      if (!colorKey) return;
+                      const sameColor = (skuProduct.variants || []).find(
+                        (v) => v.color && v.color.trim().toLowerCase() === colorKey
+                      );
+                      if (sameColor) {
+                        setVariantForm((prev) => ({
+                          ...prev,
+                          color_hex: sameColor.color_hex || prev.color_hex,
+                          variant_image: prev.variant_image || sameColor.variant_image || '',
+                        }));
+                      }
+                    }}
+                    className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
+                  />
+                  <span className="text-[11px] leading-tight text-outline">Tên màu hiển thị cho khách (VD: Trắng)</span>
+                </label>
+                <label className="flex flex-col gap-1 self-start">
+                  <span className="text-xs font-medium text-primary">Size</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Size (S, M, L, XL)"
+                    value={variantForm.size}
+                    onChange={(e) => setVariantForm({ ...variantForm, size: e.target.value })}
+                    className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
+                  />
+                  <span className="text-[11px] leading-tight text-outline">Kích cỡ (S, M, L, XL...)</span>
+                </label>
+                <label className="flex flex-col gap-1 self-start">
+                  <span className="text-xs font-medium text-primary">Tồn kho</span>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    placeholder="Tồn kho"
+                    value={variantForm.stock}
+                    onChange={(e) => setVariantForm({ ...variantForm, stock: e.target.value })}
+                    className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
+                  />
+                  <span className="text-[11px] leading-tight text-outline">Số lượng còn trong kho</span>
+                </label>
+                <label className="flex flex-col gap-1 self-start">
+                  <span className="text-xs font-medium text-primary">Mã màu hiển thị</span>
+                  <input
+                    type="color"
+                    title="Mã màu hiển thị"
+                    value={variantForm.color_hex}
+                    onChange={(e) => setVariantForm({ ...variantForm, color_hex: e.target.value })}
+                    className="h-9 w-full rounded border border-surface-variant bg-surface p-1"
+                  />
+                  <span className="text-[11px] leading-tight text-outline">Chấm màu trên trang sản phẩm</span>
+                </label>
               </div>
+              <p className="text-xs font-medium text-primary">
+                Ảnh theo màu
+              </p>
               <div className="flex items-center gap-2">
                 <img
                   src={variantForm.variant_image || skuProduct.thumbnail || FALLBACK_IMG}
@@ -887,7 +910,7 @@ export default function AdminProductsPage() {
                 </label>
               </div>
               <p className="text-xs text-outline">
-                Mẹo: Ảnh gắn cho 1 màu sẽ tự động áp dụng cho tất cả size cùng màu của sản phẩm này.
+                Tùy chọn, để trống sẽ dùng ảnh chính của sản phẩm. Ảnh gắn cho 1 màu sẽ tự động áp dụng cho tất cả size cùng màu.
               </p>
               <div className="flex justify-end gap-2">
                 {editingVariantId && (

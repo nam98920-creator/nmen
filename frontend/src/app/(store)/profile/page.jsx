@@ -39,6 +39,7 @@ const ORDER_TABS = [
   { key: 'shipping', label: 'Đang giao' },
   { key: 'completed', label: 'Hoàn thành' },
   { key: 'cancelled', label: 'Đã hủy' },
+  { key: 'returned', label: 'Trả hàng / Hoàn tiền' },
 ];
 
 export default function ProfilePage() {
@@ -406,7 +407,7 @@ export default function ProfilePage() {
                       order.payment &&
                       order.payment.payment_method === 'BANK_QR' &&
                       order.payment.status === 'unpaid' &&
-                      order.order_status !== 'cancelled';
+                      ['pending', 'confirmed'].includes(order.order_status);
 
                     return (
                       <div
@@ -431,6 +432,12 @@ export default function ProfilePage() {
                             </span>
                           </div>
                         </div>
+
+                        {order.order_status === 'returned' && order.return_reason && (
+                          <p className="text-body-sm text-on-surface-variant">
+                            Lý do trả hàng: <strong>{order.return_reason}</strong>
+                          </p>
+                        )}
 
                         {/* Danh sách sản phẩm trong đơn */}
                         <div className="space-y-2.5">
