@@ -8,7 +8,7 @@
  *
  * Collection sử dụng:
  * - `Product` (`products`): thông tin sản phẩm gốc (`base_price`, `sale_price`, `sold_count`, `status`).
- * - `ProductVariant` (`productvariants`): biến thể theo `sku`, `size`, `color`, `price`, `stock`, `status`.
+ * - `ProductVariant` (`productvariants`): biến thể theo `sku`, `size`, `color`, `stock`, `status`.
  * - `Category` (`categories`): liên kết danh mục cha/con khi lọc và tạo/sửa sản phẩm.
  * - `Review` (`reviews`): tính điểm đánh giá trung bình (`avg_rating`) và thống kê số sao.
  * - `OrderDetail` (`orderdetails`): kiểm tra sản phẩm/biến thể đã có đơn hàng chưa để quyết định Soft Delete hay Hard Delete.
@@ -60,6 +60,19 @@ function isNonNegNumber(val) {
 }
 
 /**
+ * Helper sinh mã SKU cho biến thể mặc định từ slug, tự thêm hậu tố số nếu bị trùng.
+ */
+async function generateDefaultSku(slug) {
+  const base = `NMEN-${String(slug).toUpperCase()}-DEFAULT`;
+  let sku = base;
+  let n = 2;
+  while (await ProductVariant.findOne({ sku })) {
+    sku = `${base}-${n++}`;
+  }
+  return sku;
+}
+
+/**
  * Helper chuyển tên sản phẩm tiếng Việt có dấu thành URL slug chuẩn SEO.
  *
  * @param {string} text - Chuỗi đầu vào.
@@ -89,31 +102,13 @@ function makeSlug(text) {
  * Helper tính giá hiệu lực hiển thị của sản phẩm dựa trên các biến thể đang hoạt động (`status === 'active'`).
  * Nếu sản phẩm chưa có biến thể active thì fallback về `sale_price` (nếu có) hoặc `base_price`.
  */
-function computeEffectivePriceInfo(product, variants = []) {
-  const activePrices = (variants || [])
-    .filter((v) => v && v.status !== 'inactive' && typeof v.price === 'number' && Number.isFinite(v.price))
-    .map((v) => v.price);
-
-  const fallbackPrice =
+function computeEffectivePriceInfo(product) {
+  // Giá chỉ nằm ở Product: sale_price (nếu có) ưu tiên hơn base_price. Mọi biến thể dùng chung giá này.
+  const effective_price =
     product.sale_price !== null && product.sale_price !== undefined
       ? product.sale_price
       : product.base_price;
-
-  if (activePrices.length > 0) {
-    const min_variant_price = Math.min(...activePrices);
-    const max_variant_price = Math.max(...activePrices);
-    return {
-      effective_price: min_variant_price,
-      min_variant_price,
-      max_variant_price,
-    };
-  }
-
-  return {
-    effective_price: fallbackPrice,
-    min_variant_price: null,
-    max_variant_price: null,
-  };
+  return { effective_price };
 }
 
 /**
@@ -157,7 +152,7 @@ async function attachProductMeta(products, includeInactiveVariants = false) {
     const total_stock = pVariants.reduce((sum, v) => sum + (v.stock || 0), 0);
     const rev = reviewMap[pid] || { sum: 0, count: 0 };
     const avg_rating = rev.count > 0 ? Number((rev.sum / rev.count).toFixed(1)) : 0;
-    const priceInfo = computeEffectivePriceInfo(p, activeVariants);
+    const priceInfo = computeEffectivePriceInfo(p);
 
     return {
       ...p,
@@ -245,22 +240,8 @@ async function getProducts(req, res, next) {
         .populate('category_id', 'name slug')
         .lean();
 
-      const matchedIds = allMatched.map((p) => p._id);
-      const activeVariants = matchedIds.length
-        ? await ProductVariant.find({ product_id: { $in: matchedIds }, status: 'active' })
-            .select('product_id price status')
-            .lean()
-        : [];
-
-      const activeVariantMap = {};
-      for (const v of activeVariants) {
-        const pid = String(v.product_id);
-        if (!activeVariantMap[pid]) activeVariantMap[pid] = [];
-        activeVariantMap[pid].push(v);
-      }
-
       let scored = allMatched.map((p) => {
-        const pInfo = computeEffectivePriceInfo(p, activeVariantMap[String(p._id)] || []);
+        const pInfo = computeEffectivePriceInfo(p);
         return { product: p, effectivePrice: pInfo.effective_price };
       });
 
@@ -469,7 +450,7 @@ async function validateCart(req, res, next) {
 
       const adjusted_quantity = Math.min(qty, variant.stock);
       const available = variant.stock > 0;
-      const lineTotal = available ? adjusted_quantity * variant.price : 0;
+      const lineTotal = available ? adjusted_quantity * computeEffectivePriceInfo(product).effective_price : 0;
       sub_total += lineTotal;
 
       let warning = '';
@@ -489,7 +470,7 @@ async function validateCart(req, res, next) {
         size: variant.size,
         color: variant.color,
         color_hex: variant.color_hex,
-        unit_price: variant.price,
+        unit_price: computeEffectivePriceInfo(product).effective_price,
         stock: variant.stock,
         requested_quantity: qty,
         adjusted_quantity,
@@ -789,15 +770,6 @@ async function adminCreateProduct(req, res, next) {
           message: 'Thông tin biến thể SKU, size và màu sắc không hợp lệ',
         });
       }
-      if (v.price !== undefined && v.price !== '' && v.price !== null) {
-        if (!isNonNegNumber(v.price)) {
-          return res.status(400).json({
-            success: false,
-            message: 'Giá bán biến thể không hợp lệ',
-          });
-        }
-      }
-
       const cleanSku = v.sku.trim().toUpperCase();
       if (seenSkus.has(cleanSku)) {
         return res.status(400).json({
@@ -839,24 +811,30 @@ async function adminCreateProduct(req, res, next) {
       status: ['active', 'hidden', 'out'].includes(status) ? status : 'active',
     });
 
-    const defaultVariantPrice = parsedSalePrice !== null ? parsedSalePrice : Number(base_price);
+    // Không gửi biến thể nào -> tự tạo 1 biến thể mặc định (Free Size / Mặc định, tồn kho 1)
     const createdVariants = [];
-    for (const v of variantList) {
-      const createdV = await ProductVariant.create({
-        product_id: product._id,
-        sku: String(v.sku).trim().toUpperCase(),
-        size: String(v.size).trim(),
-        color: String(v.color).trim(),
-        color_hex: typeof v.color_hex === 'string' && v.color_hex.trim() ? v.color_hex.trim() : '#121316',
-        variant_image: typeof v.variant_image === 'string' ? v.variant_image.trim() : '',
-        price:
-          v.price !== undefined && v.price !== '' && v.price !== null
-            ? Number(v.price)
-            : defaultVariantPrice,
-        stock: Math.max(0, parseInt(v.stock, 10) || 0),
-        status: ['active', 'inactive'].includes(v.status) ? v.status : 'active',
-      });
-      createdVariants.push(createdV);
+    try {
+      const toCreate = variantList.length
+        ? variantList
+        : [{ sku: await generateDefaultSku(finalSlug), size: 'Free Size', color: 'Mặc định', stock: 1 }];
+      for (const v of toCreate) {
+        const createdV = await ProductVariant.create({
+          product_id: product._id,
+          sku: String(v.sku).trim().toUpperCase(),
+          size: String(v.size).trim(),
+          color: String(v.color).trim(),
+          color_hex: typeof v.color_hex === 'string' && v.color_hex.trim() ? v.color_hex.trim() : '#121316',
+          variant_image: typeof v.variant_image === 'string' ? v.variant_image.trim() : '',
+          stock: Math.max(0, parseInt(v.stock, 10) || 0),
+          status: ['active', 'inactive'].includes(v.status) ? v.status : 'active',
+        });
+        createdVariants.push(createdV);
+      }
+    } catch (err) {
+      // Rollback: xóa sản phẩm và biến thể đã tạo để không có sản phẩm mồ côi
+      await ProductVariant.deleteMany({ product_id: product._id });
+      await Product.deleteOne({ _id: product._id });
+      throw err;
     }
 
     return res.status(201).json({
@@ -904,12 +882,6 @@ async function adminUpdateProduct(req, res, next) {
       description,
       status,
     } = req.body || {};
-
-    // Lưu giá hiệu lực cũ trước khi cập nhật để kiểm tra xem giá có thay đổi không
-    const oldEffectivePrice =
-      product.sale_price !== null && product.sale_price !== undefined
-        ? product.sale_price
-        : product.base_price;
 
     if (category_id !== undefined) {
       if (!mongoose.isValidObjectId(category_id)) {
@@ -965,19 +937,6 @@ async function adminUpdateProduct(req, res, next) {
     if (['active', 'hidden', 'out'].includes(status)) product.status = status;
 
     await product.save();
-
-    // Nếu giá sản phẩm thay đổi -> tự động đồng bộ giá mới sang các biến thể SKU
-    const newEffectivePrice =
-      product.sale_price !== null && product.sale_price !== undefined
-        ? product.sale_price
-        : product.base_price;
-
-    if (newEffectivePrice !== oldEffectivePrice) {
-      await ProductVariant.updateMany(
-        { product_id: product._id },
-        { $set: { price: newEffectivePrice } }
-      );
-    }
 
     return res.json({
       success: true,
@@ -1061,7 +1020,7 @@ async function syncSingleProductStockStatus(productId) {
  *
  * - Route: `POST /api/admin/products/:id/variants`
  * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
- * - Đầu vào: `req.params.id`, `req.body` (`sku`, `size`, `color`, `color_hex?`, `variant_image?`, `price?`, `stock?`, `status?`)
+ * - Đầu vào: `req.params.id`, `req.body` (`sku`, `size`, `color`, `color_hex?`, `variant_image?`, `stock?`, `status?`)
  * - Luồng xử lý:
  *   1. Kiểm tra `ObjectId` sản phẩm và xác nhận sản phẩm tồn tại.
  *   2. Kiểm tra `sku` (duy nhất toàn hệ thống) và cặp `(size, color)` (duy nhất trong sản phẩm).
@@ -1079,7 +1038,7 @@ async function adminAddVariant(req, res, next) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy sản phẩm' });
     }
 
-    const { sku, size, color, color_hex, variant_image, price, stock, status } = req.body || {};
+    const { sku, size, color, color_hex, variant_image, stock, status } = req.body || {};
     if (
       typeof sku !== 'string' ||
       !sku.trim() ||
@@ -1092,14 +1051,6 @@ async function adminAddVariant(req, res, next) {
         success: false,
         message: 'Vui lòng nhập đầy đủ mã SKU, kích cỡ và màu sắc',
       });
-    }
-
-    let variantPrice = product.sale_price !== null ? product.sale_price : product.base_price;
-    if (price !== undefined && price !== '' && price !== null) {
-      if (!isNonNegNumber(price)) {
-        return res.status(400).json({ success: false, message: 'Giá bán biến thể không hợp lệ' });
-      }
-      variantPrice = Number(price);
     }
 
     const cleanSku = sku.trim().toUpperCase();
@@ -1144,7 +1095,6 @@ async function adminAddVariant(req, res, next) {
       color: color.trim(),
       color_hex: typeof color_hex === 'string' && color_hex.trim() ? color_hex.trim() : '#121316',
       variant_image: resolvedVariantImage,
-      price: variantPrice,
       stock: Math.max(0, parseInt(stock, 10) || 0),
       status: ['active', 'inactive'].includes(status) ? status : 'active',
     });
@@ -1174,7 +1124,7 @@ async function adminAddVariant(req, res, next) {
  *
  * - Route: `PUT /api/admin/products/:id/variants/:variantId`
  * - Quyền truy cập: Admin (`protectAdmin` + `requireAdmin`) + kiểm tra CSRF (`verifyCsrf`)
- * - Đầu vào: `req.params` (`{ id, variantId }`), `req.body` (`sku?`, `size?`, `color?`, `color_hex?`, `variant_image?`, `price?`, `stock?`, `status?`)
+ * - Đầu vào: `req.params` (`{ id, variantId }`), `req.body` (`sku?`, `size?`, `color?`, `color_hex?`, `variant_image?`, `stock?`, `status?`)
  * - Luồng xử lý:
  *   1. Kiểm tra hợp lệ cả 2 `ObjectId` (`id` và `variantId`) và xác nhận biến thể thuộc đúng sản phẩm.
  *   2. Kiểm tra không trùng `sku` toàn hệ thống và không trùng cặp `(size, color)` trong sản phẩm (loại trừ chính biến thể đang sửa).
@@ -1192,7 +1142,7 @@ async function adminUpdateVariant(req, res, next) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy biến thể sản phẩm' });
     }
 
-    const { sku, size, color, color_hex, variant_image, price, stock, status } = req.body || {};
+    const { sku, size, color, color_hex, variant_image, stock, status } = req.body || {};
 
     if (typeof sku === 'string' && sku.trim()) {
       const cleanSku = sku.trim().toUpperCase();
@@ -1224,12 +1174,6 @@ async function adminUpdateVariant(req, res, next) {
 
     if (typeof color_hex === 'string' && color_hex.trim()) variant.color_hex = color_hex.trim();
     if (typeof variant_image === 'string') variant.variant_image = variant_image.trim();
-    if (price !== undefined) {
-      if (!isNonNegNumber(price)) {
-        return res.status(400).json({ success: false, message: 'Giá bán biến thể không hợp lệ' });
-      }
-      variant.price = Number(price);
-    }
     if (stock !== undefined) {
       if (!isNonNegNumber(stock) || !Number.isInteger(Number(stock))) {
         return res.status(400).json({ success: false, message: 'Số lượng tồn kho không hợp lệ' });

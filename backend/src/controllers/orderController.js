@@ -318,7 +318,10 @@ async function createOrder(req, res, next) {
         });
       }
 
-      const unit_price = variant.price;
+      const unit_price =
+        product.sale_price !== null && product.sale_price !== undefined
+          ? product.sale_price
+          : product.base_price;
       const total_price = unit_price * quantity;
       sub_total += total_price;
 

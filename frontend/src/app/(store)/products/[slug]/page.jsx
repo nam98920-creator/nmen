@@ -129,17 +129,12 @@ export default function ProductDetailPage() {
     (v) => v.color === selectedColor && v.size === selectedSize
   );
 
-  // BƯỚC 3 — Tính giá hiển thị (`displayPrice`) theo thứ tự ưu tiên fallback:
-  // 1) Nếu đã chọn được `currentVariant` có giá riêng -> dùng `currentVariant.price` (kể cả khi giá = 0)
-  // 2) Nếu chưa có biến thể -> fallback về `product.sale_price` (nếu có khuyến mãi), cuối cùng là `product.base_price`
-  const fallbackProductPrice =
+  // BƯỚC 3 — Giá hiển thị: chỉ lấy từ Product (`sale_price` nếu có, không thì `base_price`).
+  // Mọi biến thể của sản phẩm dùng chung giá này.
+  const displayPrice =
     product.sale_price !== null && product.sale_price !== undefined
       ? product.sale_price
       : product.base_price;
-  const displayPrice =
-    currentVariant && currentVariant.price !== null && currentVariant.price !== undefined
-      ? currentVariant.price
-      : fallbackProductPrice;
   const showBasePriceStrike =
     typeof product.base_price === 'number' &&
     typeof displayPrice === 'number' &&
@@ -207,7 +202,7 @@ export default function ProductDetailPage() {
       sku: currentVariant.sku,
       size: currentVariant.size,
       color: currentVariant.color,
-      price: currentVariant.price,
+      price: displayPrice,
       stock: currentVariant.stock,
       quantity,
     });

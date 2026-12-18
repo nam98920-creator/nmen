@@ -24,33 +24,11 @@ export default function ProductCard({ product }) {
   const pid = String(product._id);
   const isLiked = wishlistIds.includes(pid);
 
-  // Tính toán giá hiển thị ưu tiên từ các biến thể SKU đang hoạt động (fallback về giá sản phẩm cha)
-  const activeVariantPrices = (product.variants || [])
-    .filter((v) => v && v.status !== 'inactive' && typeof v.price === 'number' && Number.isFinite(v.price))
-    .map((v) => v.price);
-
-  const fallbackPrice =
+  // Giá chỉ lấy từ Product: sale_price (nếu có) ưu tiên hơn base_price
+  const displayPrice =
     product.sale_price !== null && product.sale_price !== undefined
       ? product.sale_price
       : product.base_price;
-
-  const minVariantPrice =
-    activeVariantPrices.length > 0
-      ? Math.min(...activeVariantPrices)
-      : product.min_variant_price !== null && product.min_variant_price !== undefined
-      ? product.min_variant_price
-      : null;
-
-  const maxVariantPrice =
-    activeVariantPrices.length > 0
-      ? Math.max(...activeVariantPrices)
-      : product.max_variant_price !== null && product.max_variant_price !== undefined
-      ? product.max_variant_price
-      : null;
-
-  const displayPrice = minVariantPrice !== null ? minVariantPrice : fallbackPrice;
-  const hasPriceRange =
-    minVariantPrice !== null && maxVariantPrice !== null && minVariantPrice !== maxVariantPrice;
 
   const hasSale =
     typeof product.base_price === 'number' &&
@@ -146,7 +124,7 @@ export default function ProductCard({ product }) {
         <div className="space-y-2 pt-1">
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-title-md font-bold text-primary">
-              {hasPriceRange ? `Từ ${formatPrice(displayPrice)}` : formatPrice(displayPrice)}
+              {formatPrice(displayPrice)}
             </span>
             {hasSale && (
               <span className="text-body-sm text-outline line-through">

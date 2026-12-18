@@ -42,7 +42,6 @@ const EMPTY_VARIANT = {
   size: 'L',
   color: 'Đen',
   color_hex: '#121316',
-  price: '',
   stock: '10',
   variant_image: '',
   status: 'active',
@@ -198,7 +197,7 @@ export default function AdminProductsPage() {
       } else {
         // Không có editingProductId -> gọi POST tạo sản phẩm mới
         await fetchApi('/api/admin/products', { method: 'POST', body: payload });
-        showToast('Thêm sản phẩm mới thành công!');
+        showToast('Thêm sản phẩm mới thành công! Đã tự tạo kèm 1 biến thể mặc định (Free Size / Mặc định, tồn kho 1).');
       }
       setProductModalOpen(false);
       // Tải lại danh sách để bảng ngoài cập nhật ngay dữ liệu mới
@@ -227,10 +226,7 @@ export default function AdminProductsPage() {
   async function openSkuModal(p) {
     setSkuProduct(p);
     setEditingVariantId(null);
-    setVariantForm({
-      ...EMPTY_VARIANT,
-      price: String(p.sale_price !== null ? p.sale_price : p.base_price),
-    });
+    setVariantForm({ ...EMPTY_VARIANT });
   }
 
   // Sau khi thêm/sửa/xóa 1 SKU:
@@ -255,7 +251,6 @@ export default function AdminProductsPage() {
         size: variantForm.size.trim(),
         color: variantForm.color.trim(),
         color_hex: variantForm.color_hex || '#121316',
-        price: Number(variantForm.price),
         stock: Number(variantForm.stock),
         variant_image: variantForm.variant_image.trim(),
         status: variantForm.status,
@@ -276,10 +271,7 @@ export default function AdminProductsPage() {
       }
       // Reset form SKU về trạng thái thêm mới để admin có thể nhập tiếp SKU khác nhanh chóng
       setEditingVariantId(null);
-      setVariantForm({
-        ...EMPTY_VARIANT,
-        price: String(skuProduct.sale_price !== null ? skuProduct.sale_price : skuProduct.base_price),
-      });
+      setVariantForm({ ...EMPTY_VARIANT });
       await refreshSkuProduct(skuProduct._id);
     } catch (err) {
       showToast(err.message, 'error');
@@ -740,7 +732,6 @@ export default function AdminProductsPage() {
                     <th className="p-2.5">Ảnh</th>
                     <th className="p-2.5">SKU</th>
                     <th className="p-2.5">Màu / Size</th>
-                    <th className="p-2.5 text-right">Giá</th>
                     <th className="p-2.5 text-right">Tồn kho</th>
                     <th className="p-2.5 text-right">Thao tác</th>
                   </tr>
@@ -767,7 +758,6 @@ export default function AdminProductsPage() {
                           </span>
                         </span>
                       </td>
-                      <td className="p-2.5 text-right">{formatPrice(v.price)}</td>
                       <td className="p-2.5 text-right font-semibold">{v.stock}</td>
                       <td className="p-2.5 text-right space-x-2">
                         <button
@@ -779,7 +769,6 @@ export default function AdminProductsPage() {
                               size: v.size,
                               color: v.color,
                               color_hex: v.color_hex || '#121316',
-                              price: String(v.price),
                               stock: String(v.stock),
                               variant_image: v.variant_image || '',
                               status: v.status || 'active',
@@ -855,15 +844,6 @@ export default function AdminProductsPage() {
                   type="number"
                   required
                   min={0}
-                  placeholder="Giá bán"
-                  value={variantForm.price}
-                  onChange={(e) => setVariantForm({ ...variantForm, price: e.target.value })}
-                  className="px-3 py-2 rounded border border-surface-variant bg-surface text-body-sm"
-                />
-                <input
-                  type="number"
-                  required
-                  min={0}
                   placeholder="Tồn kho"
                   value={variantForm.stock}
                   onChange={(e) => setVariantForm({ ...variantForm, stock: e.target.value })}
@@ -915,14 +895,7 @@ export default function AdminProductsPage() {
                     type="button"
                     onClick={() => {
                       setEditingVariantId(null);
-                      setVariantForm({
-                        ...EMPTY_VARIANT,
-                        price: String(
-                          skuProduct.sale_price !== null
-                            ? skuProduct.sale_price
-                            : skuProduct.base_price
-                        ),
-                      });
+                      setVariantForm({ ...EMPTY_VARIANT });
                     }}
                     className="px-3 py-1.5 rounded border border-surface-variant text-xs"
                   >

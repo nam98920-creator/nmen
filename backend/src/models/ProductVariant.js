@@ -27,8 +27,6 @@ const productVariantSchema = new mongoose.Schema(
     color_hex: { type: String, default: '#121316' },
     // Ảnh riêng của biến thể màu (nếu có)
     variant_image: { type: String, default: '' },
-    // Giá bán thực tế của biến thể (VND, >= 0) — là nguồn sự thật để tính tiền đơn hàng
-    price: { type: Number, required: true, min: 0 },
     // Số lượng tồn kho hiện có (>= 0)
     stock: { type: Number, required: true, default: 0, min: 0 },
     // Trạng thái biến thể: 'active' (còn kinh doanh), 'inactive' (ngừng bán)
