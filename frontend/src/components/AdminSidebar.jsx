@@ -36,16 +36,27 @@ export default function AdminSidebar() {
   const { admin, logoutAdmin } = useAdminAuth();
 
   return (
-    <aside className="w-full lg:w-64 shrink-0 bg-surface-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between">
+    <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-0 lg:h-screen bg-surface-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between">
       {/* === PHẦN LOGO & MENU ĐIỀU HƯỚNG ADMIN === */}
-      <div className="p-5 space-y-6">
+      <div className="p-5 space-y-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
         <div className="flex items-center justify-between">
           <Link href="/admin" className="text-title-lg font-bold text-primary tracking-wider">
             NMEN ADMIN
           </Link>
-          <span className="text-label-sm uppercase bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded">
-            CMS
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-label-sm uppercase bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded">
+              CMS
+            </span>
+            <button
+              type="button"
+              onClick={logoutAdmin}
+              title="Đăng xuất Quản trị"
+              aria-label="Đăng xuất Quản trị"
+              className="lg:hidden text-outline hover:text-error p-1.5 rounded-lg hover:bg-surface-container-highest"
+            >
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+            </button>
+          </div>
         </div>
 
         <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible">
@@ -78,7 +89,7 @@ export default function AdminSidebar() {
       </div>
 
       {/* === PHẦN THÔNG TIN QUẢN TRỊ VIÊN & NÚT ĐĂNG XUẤT === */}
-      <div className="hidden lg:flex p-5 border-t border-outline-variant items-center justify-between gap-2">
+      <div className="hidden lg:flex shrink-0 p-5 border-t border-outline-variant items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-body-sm font-semibold text-primary truncate">
             {(admin && admin.full_name) || 'Quản trị viên'}
@@ -91,6 +102,7 @@ export default function AdminSidebar() {
           type="button"
           onClick={logoutAdmin}
           title="Đăng xuất Quản trị"
+          aria-label="Đăng xuất Quản trị"
           className="text-outline hover:text-error p-1.5 rounded-lg hover:bg-surface-container-highest"
         >
           <span className="material-symbols-outlined text-[20px]">logout</span>
